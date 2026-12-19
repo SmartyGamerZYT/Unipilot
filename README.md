@@ -1,5 +1,5 @@
 [unipilot_readme.md](https://github.com/user-attachments/files/36580864/unipilot_readme.md)
-# 🚀 UniPilot — Autonomous Academic Copilot & Career Accelerator
+# UniPilot — Autonomous Academic Copilot & Career Accelerator
 
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://unipilot-delta.vercel.app)
 [![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
@@ -12,17 +12,17 @@
 
 ---
 
-## ✨ Overview
+##  Overview
 
 **UniPilot** bridges the gap between day-to-day college survival and long-term career readiness. Instead of juggling separate apps for attendance tracking, exam prep, and resume building, UniPilot runs on a **Living Sync Architecture**: every hackathon, project, course, or GitHub repository you log automatically feeds into your master ATS-friendly resume and hosted portfolio website.
 
-🔗 **Live Preview:** [https://unipilot-delta.vercel.app](https://unipilot-delta.vercel.app)
+**Live Preview:** [https://unipilot-delta.vercel.app](https://unipilot-delta.vercel.app)
 
 ---
 
-## 🧠 Key Features
+##  Key Features
 
-### 🎓 Academic Copilot
+###  Academic Copilot
 * **Dashboard (`/dashboard`)**: Your daily command center featuring a live schedule strip with status badges, a Daily Focus Digest, an Attendance Risk Radar, and upcoming coursework deadlines.
 * **Copilot Chat (`/chat`)**: Natural-language AI assistant with typing indicators, suggested prompt chips, and inline structured data rendering (such as interactive attendance diagnosis cards).
 * **AI Notes & Doubt Solver (`/notes`)**: Drag-and-drop document upload with live processing statuses, AI-generated summaries, click-to-flip flashcards, and practice exam quizzes with instant explanations and score reports.
@@ -31,7 +31,7 @@
 * **Timetable & Tasks (`/timetable`)**: Responsive weekly lecture grid paired with a coursework tracker (`Not started`, `In progress`, `Submitted`).
 * **Reminders & Alerts (`/reminders`)**: Intelligent nudge center with desktop push notifications and audio chime toggles.
 
-### 💼 Career Accelerator & Living Sync
+###  Career Accelerator & Living Sync
 * **Unified Activity Feed (`/feed`)**: Master chronological stream with category filter chips (*Hackathons*, *Courses*, *Internships*, *Projects*, *Responsibilities*), provenance tags (*Auto*, *Manual*, *Imported*), and expandable ATS bullet details.
 * **Add Achievement Flow (`/add-achievement`)**: Tailored dynamic forms for Hackathons, Courses, Internships, Projects, and Leadership roles with confirmation toasts.
 * **Automated Ingestion & Import (`/import`)**: Public GitHub repository fetcher displaying star/fork metrics with AI recruiter bullet generation, alongside optical certificate ingestion.
@@ -39,14 +39,14 @@
 * **Portfolio Website Generator (`/portfolio`)**: Live hosted preview inside a simulated browser frame (`alexrivera.unipilot.me`), drag/reorder section controls, and instant share-link copying.
 * **Cross-Cutting Living Sync Indicator**: Persistent status badge (`✓ Synced` / `⟳ New activity available — Regenerate`) across the top bar, sidebar, resume builder, and portfolio generator.
 
-### ⚙️ Core Experience & Settings
+###  Core Experience & Settings
 * **Landing & Auth Page (`/`)**: Dark-mode hero with neon accents, interactive feature cards, sticky mobile CTAs, and Google/Email authentication modals.
 * **Onboarding Flow (`/onboarding`)**: Guided 4-step setup wizard covering Academic Context, AI Timetable setup, Course/Attendance thresholds, and GitHub connection.
 * **Profile & Account Settings (`/profile`)**: Academic credentials editor, connected accounts manager, and a local-first *"Manage Data"* export/purge modal.
 
 ---
 
-## ⚡ Tech Stack
+##  Tech Stack
 
 | Layer | Technology |
 | :--- | :--- |
@@ -59,7 +59,7 @@
 
 ---
 
-## 🗺️ Route Map
+##  Route Map
 
 | Route | Module |
 | :--- | :--- |
@@ -81,7 +81,7 @@
 
 ---
 
-## 🛠️ Getting Started
+##  Getting Started
 
 ### Prerequisites
 * **Node.js** (v18+ recommended)
@@ -111,10 +111,10 @@ npm run build
 
 ---
 
-## 🤝 Contributing
+##  Contributing
 
 Contributions, issues, and feature requests are welcome! Feel free to open an issue or submit a pull request to improve UniPilot.
 
-## 📄 License
+##  License
 
 This project is open-source and available under the [MIT License](LICENSE).
