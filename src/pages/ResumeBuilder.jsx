@@ -251,11 +251,14 @@ export default function ResumeBuilder() {
                 {projects.map((proj, pIdx) => (
                   <div key={proj.id} className="space-y-1">
                     <div className="flex justify-between text-xs font-bold text-slate-900">
-                      <span>{proj.title} | <span className="font-normal italic">{proj.subtitle}</span></span>
+                      <span>
+                        {proj.repo_url ? <a href={proj.repo_url} target="_blank" rel="noreferrer" className="hover:underline">{proj.title}</a> : proj.title}
+                        {proj.subtitle && <> | <span className="font-normal italic">{proj.subtitle}</span></>}
+                      </span>
                       <span>{proj.date}</span>
                     </div>
-                    <ul className="list-disc list-inside text-xs text-slate-700 space-y-1">
-                      {proj.bullets.map((b, bIdx) => {
+                    {(proj.bullets?.length > 0 || proj.description) && <ul className="list-disc list-inside text-xs text-slate-700 space-y-1">
+                      {(proj.bullets?.length ? proj.bullets : [proj.description]).map((b, bIdx) => {
                         const bulletKey = `proj-${pIdx}-${bIdx}`;
                         const displayText = customBullets[bulletKey] || b;
                         return (
@@ -271,7 +274,7 @@ export default function ResumeBuilder() {
                           </li>
                         );
                       })}
-                    </ul>
+                    </ul>}
                   </div>
                 ))}
               </div>

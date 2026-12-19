@@ -17,10 +17,11 @@ import {
 } from 'lucide-react';
 import { Github } from '../components/Icons';
 import { useApp } from '../context/AppContext';
+import { api } from '../services/api';
 
 export default function ImportData() {
   const navigate = useNavigate();
-  const { addActivity, user } = useApp();
+  const { addActivity, user, activities = [] } = useApp();
 
   const [activeTab, setActiveTab] = useState('github'); // 'github' | 'certificate'
 
@@ -30,6 +31,7 @@ export default function ImportData() {
   const [hasFetched, setHasFetched] = useState(false);
   const [repos, setRepos] = useState([]);
   const [isGeneratingBullets, setIsGeneratingBullets] = useState(false);
+  const [importError, setImportError] = useState('');
 
   // Certificate Import State
   const [certUploaded, setCertUploaded] = useState(false);
@@ -49,12 +51,38 @@ export default function ImportData() {
     setRepos(repos.map(r => r.id === id ? { ...r, selected: !r.selected } : r));
   };
 
-  const handleFetchRepos = () => {
+  const handleFetchRepos = async () => {
+    const input = username.trim();
+    const repoUrl = input.match(/^https?:\/\/(?:www\.)?github\.com\/([^/]+)\/([^/?#]+)\/?(?:[?#].*)?$/i);
+    const account = repoUrl ? repoUrl[1] : input.replace(/^@/, '');
+    if (!account || /\s/.test(account)) {
+      setImportError('Enter a GitHub username or public repository URL.');
+      return;
+    }
     setIsFetchingRepos(true);
-    setTimeout(() => {
-      setIsFetchingRepos(false);
+    setImportError('');
+    setHasFetched(false);
+    try {
+      const result = await api.importGitHub(account);
+      const found = result.repositories || [];
+      const matches = repoUrl
+        ? found.filter((repo) => repo.name.toLowerCase() === repoUrl[2].replace(/\.git$/i, '').toLowerCase())
+        : found;
+      const mapped = matches.map((repo) => ({
+        ...repo,
+        language: repo.language || 'Other',
+        description: repo.description || 'No repository description provided.',
+        generatedBullets: repo.generated_bullets || [],
+        selected: repoUrl ? true : false,
+      }));
+      setRepos(mapped);
       setHasFetched(true);
-    }, 800);
+      if (!mapped.length) setImportError(repoUrl ? 'That public repository was not found. Check the URL and try again.' : 'No public repositories were found for this account.');
+    } catch (error) {
+      setImportError(error.message || 'Could not load GitHub repositories.');
+    } finally {
+      setIsFetchingRepos(false);
+    }
   };
 
   const handleGenerateBullets = () => {
@@ -64,19 +92,22 @@ export default function ImportData() {
     }, 900);
   };
 
-  const handleAddReposToFeed = () => {
+  const handleAddReposToFeed = async () => {
     const selected = repos.filter(r => r.selected);
-    selected.forEach(r => {
-      addActivity({
+    const existingUrls = new Set(activities.map((item) => item.repo_url).filter(Boolean));
+    const additions = selected.filter((repo) => !existingUrls.has(repo.html_url));
+    await Promise.all(additions.map((r) => addActivity({
         type: 'project',
-        title: `${r.name}`,
-        subtitle: `GitHub: ${username}/${r.name} • ${r.language}`,
-        date: 'Recent',
+        title: r.name,
+        subtitle: `${r.full_name} • ${r.language}`,
+        date: 'GitHub project',
         source: 'Imported',
         description: r.description,
-        bullets: r.generatedBullets
-      });
-    });
+        // Keep imported resume claims grounded in the repository's actual metadata.
+        bullets: [],
+        tags: [r.language, ...(r.topics || [])].filter(Boolean),
+        repo_url: r.html_url,
+      })));
     navigate('/feed');
   };
 
@@ -140,7 +171,7 @@ export default function ImportData() {
                 type="text"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                placeholder="Enter GitHub username (e.g. alexrivera-dev)"
+                placeholder="GitHub username or repository URL"
                 className="w-full pl-10 pr-3 py-2.5 rounded-xl bg-darkBg border border-darkBorder text-xs text-white focus:outline-none focus:border-indigo-500"
               />
             </div>
@@ -158,9 +189,10 @@ export default function ImportData() {
               <span>{isFetchingRepos ? 'Scanning Repos...' : 'Fetch Public Repos'}</span>
             </button>
           </div>
+          {importError && <p role="alert" className="px-1 text-sm text-rose-600">{importError}</p>}
 
           {/* Repo Cards Grid */}
-          {hasFetched && (
+          {hasFetched && repos.length > 0 && (
             <div className="space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-1">
                 <span className="text-xs text-slate-400">
@@ -218,9 +250,9 @@ export default function ImportData() {
                     {/* AI Generated Bullet Preview */}
                     <div className="mt-4 pt-3 border-t border-darkBorder/60 text-[11px] text-slate-300 space-y-1 bg-darkBg/60 p-2.5 rounded-xl">
                       <span className="text-[10px] font-bold text-indigo-400 block uppercase tracking-wider">
-                        AI Resume Bullet Preview:
+                        Repository summary:
                       </span>
-                      <p className="line-clamp-2 italic">&ldquo;{repo.generatedBullets[0]}&rdquo;</p>
+                      <p className="line-clamp-2 italic">{repo.description || `${repo.name} is a ${repo.language} project.`}</p>
                     </div>
                   </div>
                 ))}
