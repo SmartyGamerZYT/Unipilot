@@ -7,6 +7,8 @@
 // During development Vite proxies this path to FastAPI. Keeping the request
 // same-origin prevents browser CORS/network failures on localhost or LAN URLs.
 const API_BASE = '/api';
+let liveOpportunitiesCache = null;
+let liveOpportunitiesCachedAt = 0;
 
 async function request(endpoint, options = {}) {
   const url = `${API_BASE}${endpoint}`;
@@ -204,4 +206,10 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ profile, activities }),
     }),
+  getLiveOpportunities: async (force = false) => {
+    if (!force && liveOpportunitiesCache && Date.now() - liveOpportunitiesCachedAt < 60 * 60 * 1000) return liveOpportunitiesCache;
+    liveOpportunitiesCache = await request('/copilot/opportunities');
+    liveOpportunitiesCachedAt = Date.now();
+    return liveOpportunitiesCache;
+  },
 };

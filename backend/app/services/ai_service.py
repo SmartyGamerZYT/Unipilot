@@ -676,78 +676,15 @@ async def generate_career_growth_recommendations(profile: dict, activities: list
     except Exception as e:
         print(f"[ai_service] Failed to parse career growth AI output: {e}")
 
-    # High-quality contextual fallback
-    readiness = min(92, max(58, 60 + projects_count * 5 + internships_count * 12 + hackathons_count * 4))
+    # Do not present invented courses, events, or employers as current data.
     return {
-        "readiness_score": readiness,
-        "profile_tier": "Emerging Tech Leader" if readiness > 75 else "Foundational Engineer",
-        "strengths": [
-            "Academic coursework aligned with core CS systems",
-            f"{projects_count} verified projects and portfolio artifacts synced",
-            "Strong motivation demonstrated through active tracking"
-        ],
-        "top_missing_skills": [
-            "Production Cloud Deployment (AWS / GCP / Docker)",
-            "Distributed Event Streaming (Kafka / RabbitMQ)",
-            "System Observability & Monitoring (Prometheus / Grafana)"
-        ],
-        "recommended_internships": [
-            {
-                "role": "Cloud Infrastructure & Systems Backend Intern",
-                "target_companies": "Fast-growing B2B SaaS, Cloud infrastructure providers, Series B startups",
-                "impact": "Translates your coursework into scalable multi-tenant services with automated CI/CD.",
-                "skills_to_highlight": ["FastAPI / Go", "Docker & Kubernetes", "PostgreSQL schema design"]
-            },
-            {
-                "role": "Full-Stack AI Engineering Intern",
-                "target_companies": "Applied GenAI companies, Enterprise Developer Tools",
-                "impact": "Validates your front-to-back engineering capabilities with real model integration.",
-                "skills_to_highlight": ["Next.js / React", "LangChain / LlamaIndex", "Vector Search"]
-            }
-        ],
-        "recommended_projects": [
-            {
-                "title": "Distributed Key-Value Store with Raft Consensus",
-                "category": "Distributed Systems",
-                "tech_stack": "Go, Raft Protocol, gRPC, Docker, Prometheus",
-                "why_valuable": "Demonstrates leader election, log compaction, and network partition resilience to top recruiters.",
-                "estimated_hours": 30,
-                "difficulty": "Advanced"
-            },
-            {
-                "title": "Real-Time Collaborative Code Playground with WebSockets & CRDTs",
-                "category": "Full-Stack Systems",
-                "tech_stack": "React, Node.js / Go, Yjs (CRDTs), WebSockets, Docker sandbox",
-                "why_valuable": "Demonstrates operational concurrency, low-latency data sync, and secure code sandboxing.",
-                "estimated_hours": 25,
-                "difficulty": "Intermediate"
-            }
-        ],
-        "recommended_courses": [
-            {
-                "title": "AWS Certified Solutions Architect – Associate",
-                "platform": "AWS Skill Builder & Udemy",
-                "focus": "Cloud Architecture, VPC Subnetting, High Availability, IAM",
-                "duration": "4 weeks"
-            },
-            {
-                "title": "Stanford CS149: Parallel Computing & GPU Programming",
-                "platform": "Stanford Online / OpenCourseWare",
-                "focus": "CUDA, SIMD Vectorization, Multi-threading, Cache Locality",
-                "duration": "6 weeks"
-            }
-        ],
-        "recommended_hackathons": [
-            {
-                "name": "Smart India Hackathon (SIH) / National Innovation Challenge",
-                "focus": "Large-scale public digital infrastructure",
-                "timeline": "Upcoming Season"
-            },
-            {
-                "name": "MLH Global Hackathon League / ETHIndia",
-                "focus": "Autonomous agents, decentralized infrastructure, developer tooling",
-                "timeline": "Rolling Weekends"
-            }
-        ],
-        "career_roadmap_summary": "Your portfolio has great momentum. Building a high-throughput systems project and securing one production backend internship will position your resume in the top percentile of campus placements."
+        "readiness_score": 0,
+        "profile_tier": "Unavailable",
+        "strengths": [],
+        "top_missing_skills": [],
+        "recommended_internships": [],
+        "recommended_projects": [],
+        "recommended_courses": [],
+        "recommended_hackathons": [],
+        "career_roadmap_summary": "Career recommendations are unavailable until the AI service is configured."
     }

@@ -12,6 +12,7 @@ class UserBase(BaseModel):
     avatar: Optional[str] = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150"
     github: Optional[str] = ""
     linkedin: Optional[str] = ""
+    profile_extra: Optional[str] = "{}"
 
 class UserCreate(BaseModel):
     name: str
@@ -33,6 +34,7 @@ class UserUpdate(BaseModel):
     avatar: Optional[str] = None
     github: Optional[str] = None
     linkedin: Optional[str] = None
+    profile_extra: Optional[str] = None
 
 class UserOut(UserBase):
     id: str

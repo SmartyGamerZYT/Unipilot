@@ -1,7 +1,7 @@
 ﻿from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import text
+from sqlalchemy import text, inspect
 from backend.app.core.config import settings
 from backend.app.core.database import engine, Base
 import backend.app.models  # Import all models to ensure metadata registration
@@ -23,6 +23,11 @@ async def lifespan(app: FastAPI):
     # Auto-create all database tables on startup
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+        user_columns = await conn.run_sync(
+            lambda sync_conn: {column["name"] for column in inspect(sync_conn).get_columns("users")}
+        )
+        if "profile_extra" not in user_columns:
+            await conn.execute(text("ALTER TABLE users ADD COLUMN profile_extra TEXT NOT NULL DEFAULT '{}'"))
     yield
     # Teardown
     await engine.dispose()

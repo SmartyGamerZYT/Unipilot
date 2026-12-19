@@ -1,9 +1,11 @@
 import React, { useRef, useState } from 'react';
-import { AtSign, Check, Download, ImagePlus, LogOut, Save, Trash2, UploadCloud } from 'lucide-react';
+import { AtSign, Check, Download, LogOut, Save, Trash2, UploadCloud, GraduationCap, RotateCw } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import UserAvatar from '../components/UserAvatar';
 import { Github, Linkedin } from '../components/Icons';
+import { printResumePdf } from '../utils/resumePdf';
+import { api } from '../services/api';
 
 const URL_FIELDS = [
   ['github', 'GitHub URL', 'https://github.com/your-name', Github, 'text-slate-800'],
@@ -21,7 +23,7 @@ function validUrl(value) {
 
 export default function ProfileSettings() {
   const navigate = useNavigate();
-  const { user, setUser, logoutUser } = useApp();
+  const { user, setUser, activities, logoutUser } = useApp();
   const [formData, setFormData] = useState({ 
     ...user, 
     avatar: user.avatar || '', 
@@ -43,7 +45,7 @@ export default function ProfileSettings() {
     reader.readAsDataURL(file);
   };
 
-  const saveProfile = (event) => {
+  const saveProfile = async (event) => {
     event.preventDefault();
     const urls = ['github', 'instagram', 'linkedin'];
     if (urls.some((field) => formData[field] && !validUrl(formData[field]))) {
@@ -55,19 +57,31 @@ export default function ProfileSettings() {
       avatar: formData.avatar || '', 
       tagline: `${formData.course} • ${formData.college}` 
     };
-    setUser(updated);
-    localStorage.setItem('unipilot_local_user', JSON.stringify(updated));
+    const extras = Object.fromEntries(Object.entries(updated).filter(([key]) => !['id','name','email','college','course','semester','gpa','github','linkedin','avatar','tagline','profile_extra'].includes(key)));
+    const persisted = { ...updated, profile_extra: extras };
+    if (localStorage.getItem('unipilot_token')) {
+      try {
+        const saved = await api.updateProfile({
+          name: updated.name, college: updated.college, course: updated.course,
+          semester: updated.semester, cgpa: Number.parseFloat(String(updated.gpa)) || null,
+          github: updated.github || '', linkedin: updated.linkedin || '', avatar: updated.avatar || '',
+          profile_extra: JSON.stringify(extras),
+        });
+        Object.assign(persisted, saved, extras);
+      } catch (saveError) {
+        setError(`Could not sync to your account: ${saveError.message}`);
+        return;
+      }
+    }
+    setUser(persisted);
+    localStorage.setItem('unipilot_local_user', JSON.stringify(persisted));
     setSaveSuccess(true);
     setError('');
     setTimeout(() => setSaveSuccess(false), 2000);
   };
 
-  const exportProfile = () => {
-    const anchor = document.createElement('a');
-    anchor.href = `data:application/json;charset=utf-8,${encodeURIComponent(JSON.stringify(formData, null, 2))}`;
-    anchor.download = 'unipilot-profile.json';
-    anchor.click();
-  };
+  const exportProfile = () => printResumePdf(formData, activities);
+  const choosePlan = (plan) => setField('subscriptionPlan', plan);
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 animate-in fade-in duration-300">
@@ -82,7 +96,7 @@ export default function ProfileSettings() {
         <p className="mt-1 text-xs text-slate-600 sm:text-sm">Manage your academic credentials and portfolio information.</p>
       </div>
 
-      <form onSubmit={saveProfile} className="space-y-6 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+  <form onSubmit={saveProfile} className="space-y-6 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
         {/* Profile Photo Area */}
         <div className="flex flex-col gap-5 border-b border-slate-200 pb-5 sm:flex-row sm:items-center">
           <UserAvatar user={formData} className="h-24 w-24 text-2xl" />
@@ -134,7 +148,27 @@ export default function ProfileSettings() {
               />
             </label>
           ))}
+          {[
+            ['previousStudies', 'Previous studies'], ['vision', 'Career vision / objective'],
+            ['skills', 'Skills (comma separated)'], ['website', 'Website / portfolio URL'],
+          ].map(([field, label]) => (
+            <label key={field} className="block">
+              <span className="mb-1 block text-xs font-semibold text-black">{label}</span>
+              <input value={formData[field] || ''} onChange={(event) => setField(field, event.target.value)} className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs text-black font-medium outline-none focus:border-indigo-600" />
+            </label>
+          ))}
         </div>
+
+        <section className="space-y-3 border-t border-slate-200 pt-5">
+          <div className="flex items-center gap-2"><GraduationCap className="h-4 w-4"/><h2 className="text-sm font-bold text-black">Subscription</h2></div>
+          <div className="flex flex-wrap items-center gap-3"><p className="text-xs text-slate-600">Selected plan: {formData.subscriptionPlan || 'No plan selected'}</p><button type="button" onClick={() => setError('Renewal is ready to connect. Configure a payment provider to accept payments.')} className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-black hover:bg-slate-100"><RotateCw className="h-3.5 w-3.5"/> Renew plan</button></div>
+          <p className="text-[11px] text-slate-600">Checkout needs a payment provider before a subscription can be activated or renewed.</p>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            {[
+              ['1 month', '₹299'], ['3 months', '₹799'], ['1 year', '₹2,999'],
+            ].map(([plan, price]) => <button key={plan} type="button" onClick={() => choosePlan(plan)} className={`rounded-xl border px-3 py-3 text-left text-xs transition-all ${formData.subscriptionPlan === plan ? 'border-lime-600 bg-lime-100 font-bold text-black' : 'border-slate-300 bg-white text-slate-700 hover:border-slate-900'}`}><span className="block font-semibold">{plan}</span><span className="mt-1 block text-base font-bold">{price}</span><span className="mt-1 block text-[10px]">{formData.subscriptionPlan === plan ? 'Selected · renew after checkout is connected' : 'Choose plan'}</span></button>)}
+          </div>
+        </section>
 
         {/* Social Links */}
         <section className="space-y-3 border-t border-slate-200 pt-5">
@@ -185,7 +219,7 @@ export default function ProfileSettings() {
             onClick={exportProfile} 
             className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-slate-50 px-4 py-2.5 text-xs font-semibold text-black hover:bg-slate-100"
           >
-            <Download className="h-4 w-4" /> Export Profile
+            <Download className="h-4 w-4" /> Export Resume PDF
           </button>
           <button 
             type="submit" 

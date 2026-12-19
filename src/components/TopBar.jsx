@@ -6,7 +6,6 @@ import {
   Search, 
   Sparkles, 
   RefreshCw, 
-  Check, 
   ExternalLink,
   ChevronDown
 } from 'lucide-react';
@@ -59,12 +58,7 @@ export default function TopBar() {
             <span className="hidden md:inline">New activity available —</span>
             <span>Regenerate</span>
           </button>
-        ) : (
-          <div className="ticket-tag hidden sm:flex items-center gap-1.5 px-2.5 py-1 bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs">
-            <Check className="w-3.5 h-3.5" />
-            <span className="font-medium text-[11px]">Resume & Portfolio Synced</span>
-          </div>
-        )}
+        ) : null}
 
         {/* Notifications Popover */}
         <div className="relative">

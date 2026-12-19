@@ -37,7 +37,11 @@ export default function LandingPage() {
     college: '', 
     course: '', 
     age: '', 
-    semester: '' 
+    semester: '',
+    previousStudies: '',
+    vision: '',
+    skills: '',
+    subscriptionPlan: '1 month',
   });
   const [loginForm, setLoginForm] = useState({ email: '', password: '' });
   const [showRegisterPassword, setShowRegisterPassword] = useState(false);
@@ -71,7 +75,13 @@ export default function LandingPage() {
             college: profile.college,
             course: profile.course,
             semester: profile.semester,
-            age: profile.age
+            age: profile.age,
+            profile_extra: {
+              previousStudies: profile.previousStudies,
+              vision: profile.vision,
+              skills: profile.skills,
+              subscriptionPlan: profile.subscriptionPlan,
+            }
           },
           timetable
         );
@@ -288,7 +298,34 @@ export default function LandingPage() {
                     className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-100"
                   />
                 </label>
+                <label>
+                  <span className="mb-1 block text-xs font-semibold text-slate-700">Previous studies</span>
+                  <input value={profile.previousStudies} onChange={(e) => setProfile({ ...profile, previousStudies: e.target.value })} placeholder="School, diploma, or prior degree" className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs" />
+                </label>
+                <label>
+                  <span className="mb-1 block text-xs font-semibold text-slate-700">Skills</span>
+                  <input value={profile.skills} onChange={(e) => setProfile({ ...profile, skills: e.target.value })} placeholder="Python, design, communication" className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs" />
+                </label>
+                <label className="sm:col-span-2">
+                  <span className="mb-1 block text-xs font-semibold text-slate-700">Career vision</span>
+                  <input value={profile.vision} onChange={(e) => setProfile({ ...profile, vision: e.target.value })} placeholder="What kind of work do you want to do?" className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs" />
+                </label>
               </div>
+
+              <fieldset className="mt-5 rounded-2xl border border-slate-200 p-4">
+                <legend className="px-1 text-sm font-bold text-black">Choose a plan</legend>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  {[
+                    ['1 month', '₹299'], ['3 months', '₹799'], ['1 year', '₹2,999'],
+                  ].map(([plan, price]) => (
+                    <label key={plan} className={`cursor-pointer rounded-xl border p-3 text-xs transition-all ${profile.subscriptionPlan === plan ? 'border-lime-600 bg-lime-100 text-black' : 'border-slate-300 bg-white text-slate-700'}`}>
+                      <input type="radio" name="subscriptionPlan" value={plan} checked={profile.subscriptionPlan === plan} onChange={() => setProfile({ ...profile, subscriptionPlan: plan })} className="mr-2 accent-lime-600" />
+                      <span className="font-semibold">{plan}</span><span className="ml-2 font-bold">{price}</span>
+                    </label>
+                  ))}
+                </div>
+                <p className="mt-2 text-[11px] text-slate-600">Plan selection is saved with your profile. Online payment activates after checkout is connected.</p>
+              </fieldset>
 
               {/* Optional Timetable Initializer */}
               <div className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-4">

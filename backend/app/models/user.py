@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime
-from sqlalchemy import Column, String, Float, DateTime, Boolean
+from sqlalchemy import Column, String, Float, DateTime, Boolean, Text
 from backend.app.core.database import Base
 
 class User(Base):
@@ -18,6 +18,7 @@ class User(Base):
     avatar = Column(String, default="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150")
     github = Column(String, default="")
     linkedin = Column(String, default="")
+    profile_extra = Column(Text, default="{}", nullable=False)
     is_active = Column(Boolean, default=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)

@@ -19,16 +19,18 @@ import {
 } from 'lucide-react';
 import { api } from '../services/api';
 import { useApp } from '../context/AppContext';
+import LiveOpportunities from './LiveOpportunities';
 
 export default function CareerAdvisorWidget({ compact = false }) {
   const { user, activities, addActivity } = useApp();
 
   const [loading, setLoading] = useState(false);
+  const [fetchError, setFetchError] = useState('');
   const [activeTab, setActiveTab] = useState('projects'); // 'internships' | 'projects' | 'courses' | 'hackathons'
   const [addedItems, setAddedItems] = useState({});
   const [advice, setAdvice] = useState(() => {
     try {
-      const saved = localStorage.getItem('unipilot_career_advice');
+      const saved = localStorage.getItem('unipilot_career_advice_v2');
       return saved ? JSON.parse(saved) : null;
     } catch (e) {
       return null;
@@ -40,103 +42,17 @@ export default function CareerAdvisorWidget({ compact = false }) {
     setLoading(true);
     try {
       const res = await api.getCareerRecommendations(user, activities);
-      if (res && res.readiness_score) {
+      if (res && res.readiness_score > 0) {
         setAdvice(res);
+        setFetchError('');
         try {
-          localStorage.setItem('unipilot_career_advice', JSON.stringify(res));
+          localStorage.setItem('unipilot_career_advice_v2', JSON.stringify(res));
         } catch (e) {}
       }
     } catch (err) {
-      console.warn('AI Career advice fetch failed, using fallback:', err);
-      // Fallback
-      const defaultAdvice = {
-        readiness_score: 78,
-        profile_tier: 'High-Potential Engineer',
-        strengths: [
-          'Strong foundational systems coursework and logic',
-          `${activities.length} verified extracurricular achievements synced`,
-          'Solid academic GPA and engineering breadth'
-        ],
-        top_missing_skills: [
-          'Production Cloud Infrastructure (AWS / Docker / Kubernetes)',
-          'Distributed Message Queues (Kafka / Redis)',
-          'High-Throughput Concurrency & Telemetry'
-        ],
-        recommended_internships: [
-          {
-            role: 'Cloud Backend & Infrastructure Engineering Intern',
-            target_companies: 'Series A-C Tech Startups, High-Growth SaaS, Cloud Providers',
-            impact: 'Bridges theoretical systems concepts with live production CI/CD, database sharding, and latency SLAs.',
-            skills_to_highlight: ['Go / Python FastAPI', 'Docker & Kubernetes', 'PostgreSQL indexing']
-          },
-          {
-            role: 'Autonomous AI Systems / GenAI Platform Intern',
-            target_companies: 'AI Tooling Labs, Enterprise Applied ML Startups',
-            impact: 'Validates machine learning coursework with real-world model serving, embeddings, and API orchestration.',
-            skills_to_highlight: ['PyTorch / ONNX', 'Vector DBs (Qdrant)', 'RAG Pipelines']
-          }
-        ],
-        recommended_projects: [
-          {
-            title: 'High-Throughput Distributed Key-Value Store with Raft Consensus',
-            category: 'Systems & Cloud',
-            tech_stack: 'Go, Raft Protocol, gRPC, Docker, Prometheus',
-            why_valuable: 'Demonstrates leader election, heartbeat RPCs, log compaction, and network partition resilience to FAANG recruiters.',
-            estimated_hours: 32,
-            difficulty: 'Advanced'
-          },
-          {
-            title: 'Real-Time Collaborative Code Playground with CRDTs',
-            category: 'Full-Stack Distributed',
-            tech_stack: 'React, Node.js / Go, Yjs (CRDTs), WebSockets, Isolated Docker Runner',
-            why_valuable: 'Proves operational concurrency, sub-50ms peer sync, and secure sandboxed code execution.',
-            estimated_hours: 26,
-            difficulty: 'Intermediate'
-          },
-          {
-            title: 'Sub-Millisecond Vector Search Engine from Scratch',
-            category: 'AI Systems',
-            tech_stack: 'C++ or Rust, HNSW Graph Indexing, SIMD Vectorization',
-            why_valuable: 'Dramatically stands out over simple LangChain wrappers by demonstrating memory-level optimization.',
-            estimated_hours: 38,
-            difficulty: 'Advanced'
-          }
-        ],
-        recommended_courses: [
-          {
-            title: 'AWS Certified Solutions Architect – Associate (SAA-C03)',
-            platform: 'AWS Skill Builder & Coursera',
-            focus: 'Cloud Architecture, Multi-AZ VPCs, IAM, Serverless Resiliency',
-            duration: '4 weeks'
-          },
-          {
-            title: 'Stanford CS149: Parallel Computing & Accelerated Systems',
-            platform: 'Stanford Online / OpenCourseWare',
-            focus: 'CUDA Kernel Tuning, Cache Coherence, SIMD, Multi-threading',
-            duration: '6 weeks'
-          },
-          {
-            title: 'Distributed Systems Principles (MIT 6.824)',
-            platform: 'MIT OpenCourseWare',
-            focus: 'Paxos, Raft, MapReduce, Spanner, Zookeeper',
-            duration: '8 weeks'
-          }
-        ],
-        recommended_hackathons: [
-          {
-            name: 'Smart India Hackathon (SIH) – National Innovation',
-            focus: 'High-impact public sector digital systems & AI solutions',
-            timeline: 'Upcoming Season'
-          },
-          {
-            name: 'ETHGlobal / MLH Hackathon Circuit',
-            focus: 'Decentralized systems, autonomous agents, developer tooling',
-            timeline: 'Rolling Weekends'
-          }
-        ],
-        career_roadmap_summary: 'Your synced portfolio has strong momentum. Building a high-throughput systems project and securing one production backend internship will position your resume in the top 3% of tech applicants.'
-      };
-      setAdvice(defaultAdvice);
+      console.warn('Career recommendation API is unavailable:', err);
+      setAdvice(null);
+      setFetchError('Recommendations are unavailable right now. Check the API configuration and try again.');
     } finally {
       setLoading(false);
     }
@@ -165,16 +81,31 @@ export default function CareerAdvisorWidget({ compact = false }) {
 
   if (!advice && loading) {
     return (
-      <div className="p-8 rounded-3xl bg-white border border-violet-200 shadow-sm text-center space-y-4">
-        <RefreshCw className="w-8 h-8 animate-spin text-violet-400 mx-auto" />
-        <p className="text-sm font-semibold text-white">Analyzing Portfolio & Resume Gaps with AI...</p>
-        <p className="text-xs text-slate-600">Comparing your achievements with tier-1 engineering placement standards</p>
+      <div className="space-y-4">
+        <LiveOpportunities />
+        <div className="rounded-2xl border border-darkBorder bg-darkCard p-5 text-center space-y-3">
+          <RefreshCw className="w-6 h-6 animate-spin text-lime-700 mx-auto" />
+          <p className="text-sm font-semibold text-black">Loading recommendations…</p>
+        </div>
       </div>
     );
   }
 
-  const data = advice || {};
-  const score = data.readiness_score || 78;
+  if (!advice) {
+    return (
+      <div className="space-y-4">
+        <LiveOpportunities />
+        <div className="rounded-2xl border border-darkBorder bg-darkCard p-5 text-sm">
+          <p className="font-semibold text-black">Recommendations unavailable</p>
+          <p className="mt-1 text-xs text-slate-600">{fetchError || 'Connect the recommendation API to load AI guidance.'}</p>
+          <button onClick={() => fetchAdvice(true)} disabled={loading} className="mt-3 rounded-lg border border-darkBorder px-3 py-2 text-xs font-semibold text-black hover:bg-slate-100">{loading ? 'Loading…' : 'Retry'}</button>
+        </div>
+      </div>
+    );
+  }
+
+  const data = advice;
+  const score = data.readiness_score || 0;
 
   if (compact) {
     return (
@@ -241,7 +172,9 @@ export default function CareerAdvisorWidget({ compact = false }) {
   }
 
   return (
-    <div className="p-6 sm:p-7 rounded-3xl bg-gradient-to-br from-white via-slate-50 to-violet-50/40 border border-violet-200 shadow-xl relative overflow-hidden space-y-6">
+    <div className="space-y-4">
+    <LiveOpportunities />
+    <div className="p-6 sm:p-7 rounded-3xl bg-white border border-slate-200 relative overflow-hidden space-y-6">
       {/* Background glow accent */}
       <div className="absolute top-0 right-0 w-80 h-80 bg-violet-600/10 blur-[90px] pointer-events-none rounded-full" />
 
@@ -329,15 +262,15 @@ export default function CareerAdvisorWidget({ compact = false }) {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold transition-all shrink-0 ${
+              className={`career-tab flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold transition-all shrink-0 ${
                 isActive
-                  ? 'bg-violet-600 text-white shadow-lg shadow-violet-600/30'
+                  ? 'career-tab-active bg-violet-600 text-white shadow-lg shadow-violet-600/30'
                   : 'text-slate-700 hover:text-indigo-600 hover:bg-slate-100 font-bold'
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
               <span>{tab.label}</span>
-              <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${
+              <span className={`career-tab-count px-1.5 py-0.2 rounded-full text-[10px] font-mono ${
                 isActive ? 'bg-white/20 text-white' : 'bg-slate-200 text-black font-bold'
               }`}>
                 {tab.count}
@@ -546,6 +479,7 @@ export default function CareerAdvisorWidget({ compact = false }) {
           </div>
         )}
       </div>
+    </div>
     </div>
   );
 }

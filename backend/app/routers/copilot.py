@@ -1,5 +1,6 @@
 from typing import List, Optional
 from pydantic import BaseModel
+import httpx
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
@@ -22,8 +23,79 @@ from backend.app.services.ai_service import (
     generate_quiz,
     generate_career_growth_recommendations,
 )
+from backend.app.core.config import settings
 
 router = APIRouter(prefix="/copilot", tags=["AI Copilot & Academic Solver"])
+
+
+@router.get("/opportunities")
+async def get_live_opportunities():
+    """Fetch published course catalog data and, when configured, live hackathon listings."""
+    courses = []
+    skills = set()
+    hackathons = []
+    events_refreshed_at = None
+    course_available = False
+    hackathon_available = False
+    async with httpx.AsyncClient(timeout=10.0) as client:
+        try:
+            course_response = await client.get("https://itdrills.com/api/v1/courses/latest", params={"limit": 12})
+            course_response.raise_for_status()
+            raw_courses = course_response.json().get("data", [])
+            course_available = True
+            for course in raw_courses:
+                title = course.get("title", {})
+                if isinstance(title, dict):
+                    title = title.get("en") or next(iter(title.values()), "")
+                technologies = course.get("technologies") or []
+                skills.update(technologies)
+                courses.append({
+                    "title": title,
+                    "platform": "ITDrills",
+                    "focus": course.get("subtitle") or course.get("description") or course.get("category", "Technology"),
+                    "duration": course.get("duration") or "Self-paced",
+                    "url": course.get("url"),
+                    "released": course.get("released"),
+                    "technologies": technologies,
+                })
+        except (httpx.HTTPError, ValueError):
+            pass
+
+        if settings.BRABBLE_API_KEY:
+            try:
+                events_response = await client.get(
+                    "https://brabble.ai/api/listings",
+                    params={"hub": "college-students", "limit": 50},
+                    headers={"Authorization": f"Bearer {settings.BRABBLE_API_KEY}"},
+                )
+                events_response.raise_for_status()
+                event_data = events_response.json()
+                events_refreshed_at = event_data.get("refreshedAt")
+                hackathons = [{
+                    "name": item.get("title"),
+                    "focus": f"{item.get('type', 'Competition')} · {item.get('mode', '')} · {item.get('platform', '')}",
+                    "timeline": f"Deadline {item.get('deadline', '')}",
+                    "deadline": item.get("deadline"),
+                    "url": item.get("url"),
+                    "organizer": item.get("organiser"),
+                    "location": item.get("city"),
+                    "prize": (item.get("prize") or {}).get("label"),
+                    "source": item.get("platform"),
+                } for item in event_data.get("listings", [])]
+                hackathon_available = True
+            except (httpx.HTTPError, ValueError):
+                pass
+
+    return {
+        "courses": courses,
+        "skills": sorted(skills)[:24],
+        "hackathons": hackathons,
+        "refreshed_at": events_refreshed_at,
+        "hackathon_source_configured": bool(settings.BRABBLE_API_KEY),
+        "course_source_available": course_available,
+        "hackathon_source_available": hackathon_available,
+        "attribution": "Course and hackathon links open the provider or organiser source.",
+    }
 
 
 @router.post("/chat", response_model=ChatResponse)

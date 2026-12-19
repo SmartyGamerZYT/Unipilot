@@ -17,6 +17,7 @@ import {
 import { useApp } from '../context/AppContext';
 import { api } from '../services/api';
 import CareerAdvisorWidget from '../components/CareerAdvisorWidget';
+import { printResumePdf } from '../utils/resumePdf';
 
 export default function ResumeBuilder() {
   const { 
@@ -42,6 +43,13 @@ export default function ResumeBuilder() {
   const [customBullets, setCustomBullets] = useState({});
   const [isExporting, setIsExporting] = useState(false);
   const [exportSuccess, setExportSuccess] = useState(false);
+  const resumeSkills = String(user.skills || '').split(/[,\n]/).map((skill) => skill.trim()).filter(Boolean);
+  const score = Math.min(85, 8 + [user.college, user.course, user.semester, user.gpa].filter(Boolean).length * 4
+    + Math.min(resumeSkills.length, 10) * 2 + Math.min(activities.filter((item) => item.type === 'project').length, 4) * 7
+    + Math.min(activities.filter((item) => item.type === 'internship').length, 3) * 8
+    + Math.min(activities.filter((item) => item.type === 'course').length, 4) * 2
+    + Math.min(activities.filter((item) => item.type === 'hackathon').length, 3) * 3
+    + [user.github, user.linkedin, user.website].filter(Boolean).length * 2);
 
   const toggleSection = (key) => {
     setSections({ ...sections, [key]: !sections[key] });
@@ -71,17 +79,10 @@ export default function ResumeBuilder() {
   };
 
   const handleExportPDF = () => {
-    document.body.classList.add('printing-resume');
     setIsExporting(true);
-    setExportSuccess(true);
-    const cleanup = () => {
-      document.body.classList.remove('printing-resume');
-      setIsExporting(false);
-      window.removeEventListener('afterprint', cleanup);
-    };
-    window.addEventListener('afterprint', cleanup);
-    window.print();
-    setTimeout(cleanup, 2500);
+    const opened = printResumePdf(user, activities);
+    setIsExporting(false);
+    setExportSuccess(opened);
     setTimeout(() => setExportSuccess(false), 3000);
   };
 
@@ -183,9 +184,9 @@ export default function ResumeBuilder() {
             </div>
 
             <div className="p-3.5 rounded-2xl bg-indigo-50 border border-indigo-200 text-xs text-indigo-700 space-y-1">
-              <span className="font-bold block">ATS Compatibility Score: 98/100</span>
-              <p className="text-[11px] text-slate-300 leading-snug">
-                Formatted with single-column layout, standard headers, and zero nested graphical tables for parsing success on Greenhouse, Workday, and Lever.
+              <span className="font-bold block">Resume score: {score}/100</span>
+              <p className="text-[11px] text-slate-700 leading-snug">
+                Calculated from the education, skills, experience, projects, courses, and links in your profile.
               </p>
             </div>
           </div>
@@ -195,11 +196,13 @@ export default function ResumeBuilder() {
         <div className="lg:col-span-8">
           <div id="resume-printable" className="p-8 sm:p-12 rounded-3xl bg-white text-slate-900 shadow-2xl space-y-6 font-sans border border-slate-200">
             {/* Resume Header */}
-            <div className="text-center border-b pb-4 border-slate-300">
-              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">{user.name}</h2>
+            <div className="flex items-center justify-center gap-4 border-b pb-4 border-slate-300">
+              {user.avatar && <img src={user.avatar} alt="Profile" className="h-16 w-16 rounded-full object-cover" />}
+              <div className="text-left"><h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">{user.name}</h2>
               <p className="text-xs text-slate-600 mt-1 font-medium">
-                {user.email} • {user.github} • {user.linkedin} • Stanford, CA
+                {[user.email, user.website, user.github, user.linkedin].filter(Boolean).join(' • ')}
               </p>
+              </div>
             </div>
 
             {/* Education Section */}
@@ -210,11 +213,11 @@ export default function ResumeBuilder() {
                 </h3>
                 <div className="flex justify-between text-xs font-bold text-slate-900">
                   <span>{user.college}</span>
-                  <span>Expected May 2026</span>
+                  <span>{user.semester}</span>
                 </div>
                 <div className="flex justify-between text-xs text-slate-700">
-                  <span>{user.course} • GPA: {user.gpa}</span>
-                  <span>Stanford, CA</span>
+                  <span>{user.course}{user.gpa ? ` • GPA: ${user.gpa}` : ''}</span>
+                  <span>{user.previousStudies || ''}</span>
                 </div>
               </div>
             )}
@@ -330,9 +333,7 @@ export default function ResumeBuilder() {
                   Technical Skills
                 </h3>
                 <div className="text-xs text-slate-700 space-y-1">
-                  <p><strong>Languages:</strong> Go, C++, Python, TypeScript, Rust, SQL</p>
-                  <p><strong>Systems & Infrastructure:</strong> Raft, Docker, Kubernetes, AWS, Kafka, Linux</p>
-                  <p><strong>AI & Frameworks:</strong> PyTorch, vLLM, Transformers, React, Node.js</p>
+                  <p>{resumeSkills.length ? resumeSkills.join(' · ') : 'Add your skills in Profile & Settings to include them here.'}</p>
                 </div>
               </div>
             )}

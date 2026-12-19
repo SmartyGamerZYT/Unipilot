@@ -18,6 +18,7 @@ class Settings(BaseSettings):
 
     # OpenRouter AI (free models) - reads from .env
     OPENROUTER_API_KEY: str = ""
+    BRABBLE_API_KEY: str = ""
 
     # Local development uses SQLite. Vercel deployments must set DATABASE_URL
     # to a durable PostgreSQL connection string; serverless disks are ephemeral.

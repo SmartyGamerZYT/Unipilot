@@ -22,6 +22,8 @@ const userStorageKey = (id) => `unipilot_user_${id}`;
 const timetableStorageKey = (id) => `unipilot_timetable_${id}`;
 
 function toClientUser(profile) {
+  let profileExtra = {};
+  try { profileExtra = typeof profile.profile_extra === 'string' ? JSON.parse(profile.profile_extra || '{}') : (profile.profile_extra || {}); } catch { profileExtra = {}; }
   let cleanName = (profile.name || '').trim();
   if (cleanName === 'Local UniPilot Student' || !cleanName) {
     try {
@@ -51,6 +53,7 @@ function toClientUser(profile) {
     gpa: `${profile.cgpa ?? 8.0} CGPA`,
     github: profile.github || '',
     linkedin: profile.linkedin || '',
+    ...profileExtra,
     tagline: `${profile.course || 'Computer Science'} • ${profile.college || 'SIWS College'}`,
     avatar: cleanAvatar
   };
@@ -216,12 +219,17 @@ export function AppProvider({ children }) {
     localStorage.setItem('unipilot_local_mode', 'student');
 
     let clientUser = toClientUser(res.user);
-    if (extraProfile.college || extraProfile.course || extraProfile.semester) {
+    if (extraProfile.college || extraProfile.course || extraProfile.semester || extraProfile.profile_extra) {
       try {
         const updated = await api.updateProfile({
           college: extraProfile.college || clientUser.college,
           course: extraProfile.course || clientUser.course,
           semester: extraProfile.semester || clientUser.semester,
+          cgpa: Number.parseFloat(String(extraProfile.gpa || clientUser.gpa)) || undefined,
+          github: extraProfile.github || clientUser.github,
+          linkedin: extraProfile.linkedin || clientUser.linkedin,
+          avatar: extraProfile.avatar || clientUser.avatar,
+          profile_extra: JSON.stringify(extraProfile.profile_extra || {}),
         });
         clientUser = toClientUser(updated);
       } catch (err) {
