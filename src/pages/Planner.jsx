@@ -270,9 +270,6 @@ export default function Planner() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-black tracking-tight">Smart Academic Planner</h1>
-          <p className="text-xs sm:text-sm text-slate-400 mt-1">
-            Dynamic study blocks synthesized from upcoming exams, assignment deadlines, and quiz weaknesses.
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
@@ -318,7 +315,7 @@ export default function Planner() {
 
       <section className="rounded-2xl border border-lime-700/20 bg-lime-50 p-4 sm:p-5 space-y-3" aria-labelledby="panic-mode-title">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div><h2 id="panic-mode-title" className="text-sm font-bold text-black">48-hour Exam Panic Mode</h2><p className="mt-1 text-xs text-slate-600">Build a short sprint from your uploaded syllabus, flashcards, and quiz misses.</p></div>
+          <div><h2 id="panic-mode-title" className="text-sm font-bold text-black">48-hour Exam Panic Mode</h2></div>
           {panicMode ? <button onClick={exitPanicMode} className="rounded-lg border border-darkBorder bg-white px-3 py-2 text-xs font-semibold text-black">Restore saved plan</button> : <button onClick={activatePanicMode} className="rounded-lg bg-ink px-3 py-2 text-xs font-semibold text-white hover:bg-ink/90 transition-colors">Build exam sprint</button>}
         </div>
         {!panicMode && <div className="flex flex-wrap gap-2"><input value={examSubject} onChange={(event) => setExamSubject(event.target.value)} placeholder="Course or subject" aria-label="Exam subject" className="min-w-40 rounded-lg border border-darkBorder bg-white px-3 py-2 text-xs"/><label className="flex items-center gap-2 rounded-lg border border-darkBorder bg-white px-3 py-2 text-xs text-slate-700">Hours to exam<input type="number" min="1" max="48" value={hoursToExam} onChange={(event) => setHoursToExam(Math.max(1, Math.min(48, Number(event.target.value) || 48)))} className="w-12 bg-transparent text-right font-semibold text-black"/></label><button type="button" onClick={() => navigate('/notes')} className="rounded-lg px-3 py-2 text-xs font-semibold text-emerald-900 underline">Open Notes</button></div>}

@@ -20,6 +20,11 @@ export const DEFAULT_ASSIGNMENTS = [
 const EMPTY_TIMETABLE = { Monday: [], Tuesday: [], Wednesday: [], Thursday: [], Friday: [] };
 const userStorageKey = (id) => `unipilot_user_${id}`;
 const timetableStorageKey = (id) => `unipilot_timetable_${id}`;
+const normalizeGpa = (value) => {
+  const cleaned = String(value ?? '').replace(/â€”|—/g, '').trim();
+  if (!cleaned) return '';
+  return /^\d+(\.\d+)?$/.test(cleaned) ? `${cleaned} CGPA` : cleaned;
+};
 
 function toClientUser(profile) {
   let profileExtra = {};
@@ -57,7 +62,7 @@ function toClientUser(profile) {
     college: profile.college || 'SIWS College',
     course: profile.course || 'Computer Science & Engineering',
     semester: profile.semester || 'Semester 1',
-    gpa: `${profile.cgpa ?? 8.0} CGPA`,
+    gpa: normalizeGpa(profileExtra.gpa ?? profile.cgpa),
     github: profile.github || '',
     linkedin: profile.linkedin || '',
     ...profileExtra,
@@ -119,7 +124,6 @@ export function AppProvider({ children }) {
     } catch (e) {}
   };
   const [hasNewActivityForResume, setHasNewActivityForResume] = useState(false);
-  const [lastResumeSync, setLastResumeSync] = useState('Today at 10:15 AM');
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [quickAddDefaultType, setQuickAddDefaultType] = useState('hackathon');
   const [compiledResume, setCompiledResume] = useState(null);
@@ -145,12 +149,18 @@ export function AppProvider({ children }) {
   const [user, setUser] = useState(() => {
     const localUser = localStorage.getItem('unipilot_local_user');
     if (localUser) {
-      try { return JSON.parse(localUser); } catch (e) {}
+      try {
+        const savedUser = JSON.parse(localUser);
+        return { ...savedUser, gpa: normalizeGpa(savedUser.gpa) };
+      } catch (e) {}
     }
     const activeUserId = localStorage.getItem('unipilot_active_user_id');
     const saved = activeUserId && localStorage.getItem(userStorageKey(activeUserId));
     if (saved) {
-      try { return JSON.parse(saved); } catch (e) {}
+      try {
+        const savedUser = JSON.parse(saved);
+        return { ...savedUser, gpa: normalizeGpa(savedUser.gpa) };
+      } catch (e) {}
     }
     return {
       name: 'Student',
@@ -303,7 +313,7 @@ export function AppProvider({ children }) {
       course: profile.course,
       age: profile.age,
       semester: profile.semester,
-      gpa: 'â€”',
+      gpa: '',
       github: '',
       linkedin: '',
       tagline: `${profile.course} â€¢ ${profile.college}`,
@@ -375,7 +385,6 @@ export function AppProvider({ children }) {
 
   const regenerateResume = async () => {
     setHasNewActivityForResume(false);
-    setLastResumeSync('Just now');
     try {
       const [res, port] = await Promise.all([
         api.compileResume(),
@@ -555,7 +564,6 @@ export function AppProvider({ children }) {
       toggleAssignmentStatus,
       hasNewActivityForResume,
       regenerateResume,
-      lastResumeSync,
       quickAddOpen,
       setQuickAddOpen,
       quickAddDefaultType,

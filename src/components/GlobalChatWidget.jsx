@@ -44,10 +44,6 @@ export default function GlobalChatWidget() {
             </button>
           </div>
 
-          <p className="text-xs text-slate-600 my-3">
-            Ask any academic, attendance, or resume question:
-          </p>
-
           <div className="space-y-1.5 mb-3">
             {quickPrompts.map((qp, i) => (
               <button

@@ -130,7 +130,6 @@ export default function CareerAdvisorWidget({ compact = false }) {
                   {score}/100
                 </span>
               </h4>
-              <p className="text-[11px] text-slate-600">Targeted growth to supercharge resume & portfolio</p>
             </div>
           </div>
           <button
@@ -198,13 +197,7 @@ export default function CareerAdvisorWidget({ compact = false }) {
               <h2 className="text-lg sm:text-xl font-extrabold text-black tracking-tight">
                 AI Career GPS & Portfolio Gap Advisor
               </h2>
-              <span className="px-2.5 py-0.5 rounded-full bg-violet-500/20 text-violet-300 text-[10px] font-extrabold border border-violet-500/30">
-                AUTONOMOUS
-              </span>
             </div>
-            <p className="text-xs text-slate-600 mt-0.5">
-              Live sync analysis: what you should learn & build next to reach a 95+ ATS placement profile
-            </p>
           </div>
         </div>
 

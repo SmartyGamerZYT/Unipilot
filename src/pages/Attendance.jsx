@@ -89,9 +89,6 @@ export default function Attendance() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-black tracking-tight">Attendance Analyzer</h1>
-          <p className="text-xs sm:text-sm text-slate-400 mt-1">
-            Deterministic, formula-backed tracking with zero guesswork. Protect yourself from exam debarment.
-          </p>
         </div>
 
         {canEditAttendance ? (
@@ -261,7 +258,6 @@ export default function Attendance() {
               </div>
               <div>
                 <h3 className="text-sm font-bold text-black">What-If Calculator</h3>
-                <p className="text-[11px] text-slate-400">Model absence tolerance & recovery targets</p>
               </div>
             </div>
 
@@ -316,14 +312,8 @@ export default function Attendance() {
                   </p>
                 </div>
 
-                <div className="text-[11px] text-slate-700 font-medium bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-1">
-                  <p className="font-bold text-black">University Attendance Bylaw:</p>
-                  <p>Students dropping below 75% are automatically barred from end-term examinations without prior medical certificate clearance.</p>
-                </div>
               </div>
-            ) : (
-              <p className="text-xs text-slate-400">Select a subject from the list to begin calculation.</p>
-            )}
+            ) : null}
           </div>
 
           {/* 6-Week Trajectory Trendline Diagram */}

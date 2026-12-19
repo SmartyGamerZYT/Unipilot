@@ -306,9 +306,6 @@ export default function NotesSolver() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-black tracking-tight">AI Notes & Doubt Solver</h1>
-          <p className="text-xs sm:text-sm text-slate-700 mt-1">
-            AI-powered summaries, flashcards, and auto-generated practice quizzes from your course material.
-          </p>
         </div>
 
         <input type="file" ref={fileInputRef} className="hidden"
@@ -378,9 +375,6 @@ export default function NotesSolver() {
                 <BookOpen className="w-6 h-6" />
               </div>
               <h3 className="text-base font-bold text-black">No document selected</h3>
-              <p className="text-xs text-slate-700 max-w-sm mx-auto">
-                Upload your notes or slides to generate summaries, flashcards, and AI quizzes.
-              </p>
               <button onClick={triggerFileInput}
                 className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs shadow-glow-primary transition-all">
                 Upload Notes / Deck
@@ -471,7 +465,7 @@ export default function NotesSolver() {
                   ) : (
                     <div className="text-center py-8 space-y-3">
                       <Sparkles className="w-10 h-10 text-slate-600 mx-auto" />
-                      <p className="text-sm text-slate-700">Click "Generate with AI" to get a structured summary, key takeaways, and formulas for <strong className="text-slate-300">{activeDoc.title}</strong>.</p>
+                      <p className="text-sm text-slate-700">No summary yet.</p>
                     </div>
                   )}
                 </div>
@@ -481,7 +475,6 @@ export default function NotesSolver() {
               {activeTab === 'flashcards' && (
                 <div className="space-y-4">
                   <div className="flex items-center justify-between text-xs text-slate-700">
-                    <span>Click any card to flip between Question and Answer</span>
                     <button onClick={handleGenerateCardsAI} disabled={isLoadingCards}
                       className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition-all disabled:opacity-50">
                       <RefreshCw className={`w-3 h-3 ${isLoadingCards ? 'animate-spin' : ''}`} />

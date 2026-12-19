@@ -55,11 +55,8 @@ export function AttendanceThresholdChart({ attendance, selectedSubjectId, onSele
           </div>
           <div>
             <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-              <span>Attendance vs. 75% Cutoff Diagram</span>
+              <span>Attendance vs. 75% Cutoff</span>
             </h3>
-            <p className="text-xs text-slate-600">
-              Visual benchmark against university 75% exam clearance cutoff
-            </p>
           </div>
         </div>
 
@@ -213,11 +210,7 @@ export function AttendanceThresholdChart({ attendance, selectedSubjectId, onSele
         </svg>
       </div>
 
-      <div className="flex items-center justify-between text-xs text-slate-600 pt-1 border-t border-darkBorder/40">
-        <span className="flex items-center gap-1.5">
-          <Activity className="w-3.5 h-3.5 text-indigo-400" />
-          <span>Click any bar to inspect attendance in the What-If Calculator</span>
-        </span>
+      <div className="flex items-center justify-end text-xs text-slate-600 pt-1 border-t border-darkBorder/40">
         <span className="font-mono text-[11px] text-slate-600">
           Target Cutoff: <strong>75.0%</strong>
         </span>
@@ -263,16 +256,9 @@ export function AttendanceTrendChart() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <TrendingUp className="w-4 h-4 text-sky-400" />
-          <h4 className="text-sm font-bold text-slate-900">6-Week Attendance Trajectory</h4>
+          <h4 className="text-sm font-bold text-slate-900">Attendance Trend</h4>
         </div>
-        <span className="text-xs font-mono font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-500/20">
-          +5% Recovery in W6
-        </span>
       </div>
-
-      <p className="text-xs text-slate-600">
-        Historical aggregate attendance percentage across all enrolled lecture modules.
-      </p>
 
       <div className="relative pt-1">
         <svg viewBox={`0 0 ${w} ${h + 20}`} className="w-full h-36 overflow-visible select-none">
@@ -379,8 +365,7 @@ export function WeeklyWorkloadChart() {
             <Clock className="w-4 h-4" />
           </div>
           <div>
-            <h3 className="text-base font-bold text-slate-900">Weekly Academic Velocity Diagram</h3>
-            <p className="text-xs text-slate-600">Scheduled classroom lectures vs. autonomous study blocks</p>
+            <h3 className="text-base font-bold text-slate-900">Weekly Study Activity</h3>
           </div>
         </div>
 
@@ -509,7 +494,6 @@ export function StudyDistributionChart({ studyPlan }) {
       <div className="flex items-center justify-between pb-3 border-b border-darkBorder/70">
         <div>
           <h3 className="text-base font-bold text-slate-900">Study Load & Completion Breakdown</h3>
-          <p className="text-xs text-slate-600">Subject-wise task allocation and weekly target progression</p>
         </div>
         <span className="text-xs font-mono font-bold text-indigo-400 bg-indigo-500/10 px-2.5 py-1 rounded-full border border-indigo-500/20">
           {completedTasks}/{totalTasks} Blocks Cleared

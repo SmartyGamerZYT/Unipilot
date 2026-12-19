@@ -76,13 +76,7 @@ export default function ActivityFeed() {
             <h1 className="text-2xl sm:text-3xl font-extrabold text-black tracking-tight">
               Unified Activity Feed
             </h1>
-            <span className="px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 text-xs font-bold border border-indigo-500/30">
-              Single Source of Truth
-            </span>
           </div>
-          <p className="text-xs sm:text-sm text-slate-400 mt-1">
-            Every academic milestone, hackathon, online certification, and codebase automatically compiles your ATS resume & portfolio.
-          </p>
         </div>
 
         <div className="flex items-center gap-2.5">
@@ -129,9 +123,6 @@ export default function ActivityFeed() {
             <Sparkles className="w-8 h-8" />
           </div>
           <h3 className="text-lg font-bold text-black">Your activity feed is empty</h3>
-          <p className="text-xs text-slate-400 max-w-sm mx-auto">
-            Log your first hackathon, internship, course certification or import from GitHub to power your living resume.
-          </p>
           <button
             onClick={() => navigate('/add-achievement')}
             className="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold shadow-glow-primary"

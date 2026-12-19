@@ -162,17 +162,14 @@ export default function AddAchievement() {
           <ArrowLeft className="w-4 h-4" />
         </button>
         <div>
-          <h1 className="text-2xl font-extrabold text-black">Add Achievement / Experience</h1>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Structured entries are instantly transformed into ATS bullet points for your living resume.
-          </p>
+          <h1 className="text-2xl font-extrabold text-black">Add Activity</h1>
         </div>
       </div>
 
       {/* Type Selector Tabs */}
       <div>
         <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">
-          Step 1: Choose Entry Category
+          Category
         </label>
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
           {types.map((t) => {

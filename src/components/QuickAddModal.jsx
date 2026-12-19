@@ -21,7 +21,6 @@ export default function QuickAddModal() {
     {
       id: 'achievement',
       title: 'Add Achievement / Experience',
-      desc: 'Log a hackathon win, internship, online course, or leadership role for your living resume.',
       icon: Trophy,
       color: 'from-amber-500/20 to-orange-500/20 text-amber-400 border-amber-500/30',
       action: () => {
@@ -32,7 +31,6 @@ export default function QuickAddModal() {
     {
       id: 'import',
       title: 'Import Certificate / GitHub',
-      desc: 'Auto-extract details from certificate PDFs or sync top GitHub repositories.',
       icon: Award,
       color: 'from-purple-500/20 to-indigo-500/20 text-purple-400 border-purple-500/30',
       action: () => {
@@ -43,7 +41,6 @@ export default function QuickAddModal() {
     {
       id: 'task',
       title: 'Add Task / Assignment',
-      desc: 'Track academic deadlines, lab reports, or project milestones.',
       icon: CheckSquare,
       color: 'from-blue-500/20 to-cyan-500/20 text-sky-400 border-sky-500/30',
       action: () => {
@@ -54,7 +51,6 @@ export default function QuickAddModal() {
     {
       id: 'attendance',
       title: 'Log Today\'s Attendance',
-      desc: 'Quick present/absent tap to update real-time detention risk metrics.',
       icon: CheckCircle2,
       color: 'from-emerald-500/20 to-teal-500/20 text-emerald-400 border-emerald-500/30',
       action: () => {
@@ -65,7 +61,6 @@ export default function QuickAddModal() {
     {
       id: 'reminder',
       title: 'Add Custom Reminder',
-      desc: 'Get smart push nudges before crucial exams or project presentations.',
       icon: Bell,
       color: 'from-rose-500/20 to-pink-500/20 text-rose-400 border-rose-500/30',
       action: () => {
@@ -97,7 +92,6 @@ export default function QuickAddModal() {
           </div>
           <div>
             <h3 className="text-lg font-bold text-slate-900">Quick Action Hub</h3>
-            <p className="text-xs text-slate-500">What would you like to log or schedule right now?</p>
           </div>
         </div>
 
@@ -117,9 +111,6 @@ export default function QuickAddModal() {
                   <h4 className="text-sm font-semibold text-slate-800 group-hover:text-indigo-600 transition-colors">
                     {act.title}
                   </h4>
-                  <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
-                    {act.desc}
-                  </p>
                 </div>
               </button>
             );

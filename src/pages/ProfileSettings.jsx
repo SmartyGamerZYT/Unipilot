@@ -93,7 +93,6 @@ export default function ProfileSettings() {
 
       <div>
         <h1 className="text-2xl font-extrabold text-black sm:text-3xl">Profile & Settings</h1>
-        <p className="mt-1 text-xs text-slate-600 sm:text-sm">Manage your academic credentials and portfolio information.</p>
       </div>
 
   <form onSubmit={saveProfile} className="space-y-6 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -163,7 +162,6 @@ export default function ProfileSettings() {
         <section className="space-y-3 border-t border-slate-200 pt-5">
           <div className="flex items-center gap-2"><GraduationCap className="h-4 w-4"/><h2 className="text-sm font-bold text-black">Subscription</h2></div>
           <div className="flex flex-wrap items-center gap-3"><p className="text-xs text-slate-600">Selected plan: {formData.subscriptionPlan || 'No plan selected'}</p><button type="button" onClick={() => setError('Renewal is ready to connect. Configure a payment provider to accept payments.')} className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-black hover:bg-slate-100"><RotateCw className="h-3.5 w-3.5"/> Renew plan</button></div>
-          <p className="text-[11px] text-slate-600">Checkout needs a payment provider before a subscription can be activated or renewed.</p>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             {[
               ['1 month', '₹299'], ['3 months', '₹799'], ['1 year', '₹2,999'],
@@ -175,7 +173,6 @@ export default function ProfileSettings() {
         <section className="space-y-3 border-t border-slate-200 pt-5">
           <div>
             <h2 className="text-sm font-bold text-black">Social Profile Links</h2>
-            <p className="mt-0.5 text-xs text-slate-600">Add URLs to link on your living resume and generated portfolio.</p>
           </div>
           {URL_FIELDS.map(([field, label, placeholder, Icon, color]) => { 
             const url = validUrl(formData[field]); 

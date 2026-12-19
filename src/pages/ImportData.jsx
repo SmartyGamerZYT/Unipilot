@@ -98,11 +98,8 @@ export default function ImportData() {
       {/* Header */}
       <div>
         <h1 className="text-2xl sm:text-3xl font-extrabold text-black tracking-tight">
-          Automated Ingestion & Import
+          Import Data
         </h1>
-        <p className="text-xs sm:text-sm text-slate-400 mt-1">
-          Eliminate manual typing. Import certified credentials and public GitHub projects directly into your Activity Feed & Resume.
-        </p>
       </div>
 
       {/* Tabs */}

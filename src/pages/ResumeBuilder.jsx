@@ -25,7 +25,6 @@ export default function ResumeBuilder() {
     activities, 
     hasNewActivityForResume, 
     regenerateResume, 
-    lastResumeSync,
     compiledResume 
   } = useApp();
 
@@ -94,7 +93,7 @@ export default function ResumeBuilder() {
 
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
-      {/* Header with Living Sync Indicator (Feature #15) */}
+      {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-3">
@@ -102,7 +101,7 @@ export default function ResumeBuilder() {
               Master Resume Builder
             </h1>
             
-            {/* Cross-Cutting Living Sync Badge */}
+            {/* Unsynced activity action */}
             {hasNewActivityForResume ? (
               <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-bold animate-pulse">
                 <RefreshCw className="w-3.5 h-3.5 animate-spin text-amber-400" />
@@ -114,16 +113,8 @@ export default function ResumeBuilder() {
                   Regenerate Now
                 </button>
               </div>
-            ) : (
-              <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs font-semibold">
-                <Check className="w-3.5 h-3.5" />
-                <span> Synced with Activity Feed ({lastResumeSync})</span>
-              </div>
-            )}
+            ) : null}
           </div>
-          <p className="text-xs sm:text-sm text-slate-400 mt-1">
-            Auto-compiled, ATS-friendly resume generated directly from your verified unified feed.
-          </p>
         </div>
 
         {/* Global Actions */}
@@ -158,9 +149,6 @@ export default function ResumeBuilder() {
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
               Section Toggles
             </h3>
-            <p className="text-xs text-slate-400">
-              Include or exclude specific modules to target individual job descriptions:
-            </p>
 
             <div className="space-y-2">
               {Object.keys(sections).map((secKey) => (
@@ -185,9 +173,6 @@ export default function ResumeBuilder() {
 
             <div className="p-3.5 rounded-2xl bg-indigo-50 border border-indigo-200 text-xs text-indigo-700 space-y-1">
               <span className="font-bold block">Resume score: {score}/100</span>
-              <p className="text-[11px] text-slate-700 leading-snug">
-                Calculated from the education, skills, experience, projects, courses, and links in your profile.
-              </p>
             </div>
           </div>
         </div>

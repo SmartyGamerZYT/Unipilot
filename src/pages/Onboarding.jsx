@@ -160,7 +160,6 @@ export default function Onboarding() {
           <div className="space-y-4 animate-in fade-in duration-200">
             <div>
               <h2 className="text-xl font-extrabold text-black">Let&apos;s build your academic context</h2>
-              <p className="text-xs text-slate-400 mt-1">UniPilot customizes your study planner and attendance formulas around these details.</p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
@@ -212,7 +211,6 @@ export default function Onboarding() {
           <div className="space-y-4 animate-in fade-in duration-200">
             <div>
               <h2 className="text-xl font-extrabold text-black">Upload or import your timetable</h2>
-              <p className="text-xs text-slate-400 mt-1">Our AI parses timetable images or PDF schedules to automate attendance & daily alerts.</p>
             </div>
 
             <input
@@ -280,7 +278,6 @@ export default function Onboarding() {
           <div className="space-y-4 animate-in fade-in duration-200">
             <div>
               <h2 className="text-xl font-extrabold text-black">Review current semester subjects</h2>
-              <p className="text-xs text-slate-400 mt-1">Set the minimum mandatory attendance percentage (typically 75% or 80%).</p>
             </div>
 
             {/* List of current subjects */}
@@ -336,7 +333,6 @@ export default function Onboarding() {
           <div className="space-y-4 animate-in fade-in duration-200">
             <div>
               <h2 className="text-xl font-extrabold text-black">Connect developer profile (Optional)</h2>
-              <p className="text-xs text-slate-400 mt-1">UniPilot will auto-generate bullet points for your resume & portfolio directly from public repos.</p>
             </div>
 
             <div className="p-4 rounded-2xl bg-darkBg border border-darkBorder space-y-3">
@@ -351,17 +347,8 @@ export default function Onboarding() {
                   className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-darkCard border border-darkBorder text-xs text-black focus:outline-none focus:border-indigo-500"
                 />
               </div>
-              <p className="text-[11px] text-slate-500">
-                You can import project repositories and certificates anytime from the Import menu.
-              </p>
             </div>
 
-            <div className="p-3.5 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-start gap-3">
-              <Sparkles className="w-4 h-4 text-indigo-400 shrink-0 mt-0.5" />
-              <p className="text-xs text-indigo-200 leading-relaxed">
-                You are all set! Your Unified Activity Feed and ATS Resume generator will automatically be initialized with your academic record.
-              </p>
-            </div>
           </div>
         )}
 

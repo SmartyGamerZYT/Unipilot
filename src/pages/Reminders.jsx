@@ -86,11 +86,8 @@ export default function Reminders() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-black tracking-tight">
-            Reminders & Notifications Center
+            Reminders
           </h1>
-          <p className="text-xs sm:text-sm text-slate-400 mt-1">
-            Centralized intelligent nudges for attendance risk, coursework deadlines, and exam countdowns.
-          </p>
         </div>
 
         <button

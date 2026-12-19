@@ -25,7 +25,7 @@ export default function LiveOpportunities() {
   return (
     <section className="rounded-2xl border border-darkBorder bg-darkCard p-5 space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <div><h3 className="text-sm font-bold text-black">Courses & hackathons</h3><p className="mt-1 text-xs text-slate-600">Live catalog listings</p></div>
+        <div><h3 className="text-sm font-bold text-black">Courses & hackathons</h3></div>
         <button type="button" onClick={() => refresh(true)} disabled={loading} aria-label="Refresh live opportunities" className="rounded-lg border border-darkBorder p-2 text-black hover:bg-slate-100"><RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /></button>
       </div>
       {error && <p className="text-xs text-slate-600">{error}</p>}
@@ -46,7 +46,7 @@ export default function LiveOpportunities() {
           </div>
         </div>
         {!!data.skills?.length && <div className="border-t border-darkBorder pt-3"><h4 className="mb-2 text-xs font-semibold text-black">Skills in the course catalog</h4><div className="flex flex-wrap gap-1.5">{data.skills.slice(0, 12).map((skill) => <span key={skill} className="rounded-full border border-darkBorder bg-surface-soft px-2.5 py-1 text-[10px] font-medium text-black">{skill}</span>)}</div></div>}
-        <p className="text-[10px] text-slate-500">Courses from <a className="underline" href="https://itdrills.com" target="_blank" rel="noreferrer">ITDrills</a>. Hackathons from <a className="underline" href="https://brabble.ai" target="_blank" rel="noreferrer">Brabble.ai</a>. Event data refreshed {data.refreshed_at ? new Date(data.refreshed_at).toLocaleDateString() : 'on request'}.</p>
+        <p className="text-[10px] text-slate-500">Sources: <a className="underline" href="https://itdrills.com" target="_blank" rel="noreferrer">ITDrills</a> · <a className="underline" href="https://brabble.ai" target="_blank" rel="noreferrer">Brabble</a></p>
       </>}
     </section>
   );

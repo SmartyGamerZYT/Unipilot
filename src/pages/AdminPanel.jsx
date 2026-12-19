@@ -287,11 +287,7 @@ export default function AdminPanel() {
               <div>
                 <div className="flex items-center gap-2">
                   <h1 className="text-xl font-extrabold text-black tracking-tight">Admin Portal</h1>
-                  <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-                    Live Active
-                  </span>
                 </div>
-                <p className="text-xs text-slate-400">Institutional Student Oversight, Attendance Authority &amp; Profiler</p>
               </div>
             </div>
           </div>

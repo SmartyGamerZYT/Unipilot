@@ -134,7 +134,6 @@ export default function LandingPage() {
           <img src="/unipilot-logo.jpg" alt="" className="h-11 w-11 rounded-full object-cover" />
           <div>
             <p className="text-xl font-extrabold tracking-tight text-slate-900">UniPilot</p>
-            <p className="text-[11px] font-medium tracking-wide text-slate-500">Autonomous Academic Copilot & Career Accelerator</p>
           </div>
         </div>
 
@@ -207,7 +206,6 @@ export default function LandingPage() {
                   <UserPlus className="h-5 w-5" />
                 </div>
                 <h1 className="text-2xl font-extrabold text-slate-900 sm:text-3xl">Register for UniPilot</h1>
-                <p className="mt-1 text-xs text-slate-500">Create your persistent student account with deterministic attendance & AI solver.</p>
               </div>
 
               <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -406,7 +404,6 @@ export default function LandingPage() {
                   <KeyRound className="h-5 w-5" />
                 </div>
                 <h1 className="text-2xl font-extrabold text-slate-900 sm:text-3xl">Sign In to UniPilot</h1>
-                <p className="mt-1 text-xs text-slate-500">Access your attendance records, smart planner, and resume portfolio.</p>
               </div>
 
               <div className="mt-6 space-y-4 max-w-md mx-auto">
@@ -475,7 +472,6 @@ export default function LandingPage() {
                   <Zap className="h-5 w-5" />
                 </div>
                 <h1 className="text-2xl font-extrabold text-slate-900 sm:text-3xl">Instant Demo Session</h1>
-                <p className="mt-1 text-xs text-slate-500">Try out UniPilot instantly without email registration.</p>
               </div>
 
               <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -529,9 +525,6 @@ export default function LandingPage() {
                 <ShieldCheck className="h-7 w-7" />
               </div>
               <h1 className="text-2xl font-extrabold text-slate-900 sm:text-3xl">Institutional Admin Portal</h1>
-              <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-slate-500">
-                Direct access to manage all enrolled students, inspect live student dashboards, and exercise authoritative attendance recording.
-              </p>
               <button
                 type="button"
                 onClick={() => { startAdmin(); navigate('/admin'); }}

@@ -23,7 +23,7 @@ import CareerAdvisorWidget from '../components/CareerAdvisorWidget';
 import UserAvatar from '../components/UserAvatar';
 
 export default function PortfolioGenerator() {
-  const { user, activities, hasNewActivityForResume, regenerateResume, lastResumeSync } = useApp();
+  const { user, activities, hasNewActivityForResume, regenerateResume } = useApp();
 
   const userSlug = (user?.name || 'student').toLowerCase().replace(/[^a-z0-9]/g, '') || 'student';
   const [publishedUrl, setPublishedUrl] = useState(`https://${user?.github ? user.github.replace(/https?:\/\/(?:www\.)?github\.com\/?/i, '').replace(/\/$/, '') : userSlug}.unipilot.me`);
@@ -113,15 +113,8 @@ export default function PortfolioGenerator() {
                   Update Now
                 </button>
               </div>
-            ) : (
-              <span className="text-xs text-emerald-700 font-bold flex items-center gap-1 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-300">
-                <Check className="w-3.5 h-3.5 text-emerald-600" /> Live Synced ({lastResumeSync})
-              </span>
-            )}
+            ) : null}
           </div>
-          <p className="text-xs sm:text-sm text-slate-700 font-medium mt-1">
-            Auto-generated responsive developer portfolio hosted on a unique personalized domain.
-          </p>
         </div>
 
         {/* Global Action CTAs */}
@@ -179,9 +172,6 @@ export default function PortfolioGenerator() {
 
             <div className="pt-2 border-t border-slate-200 space-y-2">
               <span className="text-xs font-bold text-black block">Reorder / Customize Sections</span>
-              <p className="text-[11px] text-slate-600 font-medium">
-                Arrange the visual hierarchy of your public portfolio:
-              </p>
 
               <div className="space-y-1.5">
                 {sectionsOrder.map((sec, idx) => (
@@ -327,10 +317,6 @@ export default function PortfolioGenerator() {
                 </div>
               </div>
 
-              {/* Footer */}
-              <div className="text-center pt-8 border-t border-slate-200 text-[11px] text-slate-600 font-medium">
-                Generated autonomously via <strong className="text-indigo-700 font-bold">UniPilot</strong> • Last published {lastResumeSync}
-              </div>
             </div>
           </div>
         </div>

@@ -58,11 +58,7 @@ export default function Sidebar() {
           <div>
             <div className="flex items-center gap-1.5">
               <span className="font-extrabold text-lg text-black tracking-tight">UniPilot</span>
-              <span className="ticket-tag text-[10px] font-bold px-1.5 py-0.5 bg-indigo-50 text-indigo-700 border border-indigo-200">
-                PRO
-              </span>
             </div>
-            <p className="text-[11px] text-slate-600 font-medium">Autonomous Assistant</p>
           </div>
         </NavLink>
       </div>

@@ -145,9 +145,6 @@ export default function Dashboard() {
             </h1>
             
           </div>
-          <p className="dashboard-subtitle text-sm mt-1.5 font-medium">
-            {profileContext ? `${profileContext} • ` : ''}4 classes scheduled today
-          </p>
         </div>
 
         <div className="flex items-center gap-2.5">
