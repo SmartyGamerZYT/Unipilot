@@ -1,21 +1,20 @@
 """
-UniPilot AI Service — OpenRouter client using free models only.
-
-Primary  : google/gemini-2.0-flash-exp:free
-Fallback : meta-llama/llama-3.1-8b-instruct:free
+UniPilot AI Service — OpenRouter client using its free-model router first.
 """
 import json
+import math
+import re
 from typing import List, Dict, Any, Optional
 
 import httpx
 
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 # Active 100% free models on OpenRouter (tested and confirmed working)
+# Let OpenRouter select an available text model instead of pinning the app to
+# free model slugs that providers can retire or rate-limit without notice.
 FREE_MODELS = [
+    "openrouter/free",
     "nvidia/nemotron-3.5-lightning:free",
-    "liquid/lfm-2.5-2.6b:free",
-    "nex-agi/nex-n2.5-mini:free",
-    "thinkingmachines/inkling:free",
     "google/gemma-4-26b-a4b-it:free",
 ]
 
@@ -42,7 +41,7 @@ async def _post(model: str, messages: List[Dict], api_key: str,
         "max_tokens": max_tokens,
         "temperature": temperature,
     }
-    async with httpx.AsyncClient(timeout=30.0) as client:
+    async with httpx.AsyncClient(timeout=14.0) as client:
         try:
             res = await client.post(
                 OPENROUTER_URL, headers=_headers(api_key), json=payload
@@ -51,7 +50,9 @@ async def _post(model: str, messages: List[Dict], api_key: str,
                 data = res.json()
                 choice = data.get("choices", [{}])[0]
                 content = choice.get("message", {}).get("content") or choice.get("text") or ""
-                if content.strip():
+                if isinstance(content, list):
+                    content = "".join(part.get("text", "") for part in content if isinstance(part, dict))
+                if isinstance(content, str) and content.strip():
                     return content.strip()
             else:
                 print(f">> [AI:{model}] HTTP {res.status_code}: {res.text[:200]}")
@@ -124,15 +125,33 @@ async def academic_chat(
     reply = await ask_ai(
         system_prompt=COPILOT_SYSTEM,
         user_prompt=user_prompt,
-        max_tokens=512,
+        max_tokens=1024,
         history=history,
     )
 
     if not reply:
-        reply = (
-            "I'm having trouble reaching the AI service right now. "
-            "Please try again in a moment — I'm still tracking your attendance locally."
-        )
+        # Keep chat useful when the external model is absent, rate-limited, or
+        # temporarily down. Attendance is factual local data; never invent it.
+        lowered = message.lower()
+        if attendance_context and any(term in lowered for term in ("attendance", "bunk", "absent", "miss class", "classes")):
+            rows = []
+            for subject in attendance_context:
+                held = int(subject.get("held") or 0)
+                attended = int(subject.get("attended") or 0)
+                required = float(subject.get("required") or 75)
+                percent = round(attended / held * 100, 1) if held else 0
+                row = f"{subject.get('name', 'Course')} ({subject.get('code', '')}): {attended}/{held} classes ({percent}%, required {required}%)."
+                if held and percent < required and required < 100:
+                    needed = max(0, math.ceil((required * held - 100 * attended) / (100 - required)))
+                    row += f" Attend the next {needed} classes to reach the threshold."
+                rows.append(row)
+            reply = "Here is the current attendance saved in your account:\n\n" + "\n".join(f"- {row}" for row in rows)
+        else:
+            reply = (
+                "I can’t reach the AI service at the moment, so I can’t answer that reliably yet. "
+                "Your saved timetable, notes, and attendance are still available in their pages. "
+                "Try this question again shortly."
+            )
 
     # Extract suggested actions from the reply if present, else generate generic ones
     suggested = ["Check Attendance page", "Open Study Planner", "Review Activity Feed"]
@@ -539,32 +558,44 @@ async def generate_quiz(doc_title: str, subject: str, count: int = 5, content: s
         temperature=0.5,
     )
 
+    if not raw:
+        return []
+
     try:
-        clean = raw.strip().removeprefix("```json").removeprefix("```").removesuffix("```").strip()
+        clean = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw.strip(), flags=re.IGNORECASE)
+        # Some model responses add a short preamble even when asked for JSON.
+        array_start, array_end = clean.find("["), clean.rfind("]")
+        if array_start >= 0 and array_end > array_start:
+            clean = clean[array_start:array_end + 1]
         questions = json.loads(clean)
-        return [
-            {
-                "id": i + 1,
-                "question": q.get("question", f"Question {i+1}"),
-                "options": q.get("options", ["A", "B", "C", "D"]),
-                "correct": q.get("correct", 0),
-                "explanation": q.get("explanation", "")
-            }
-            for i, q in enumerate(questions)
-        ]
-    except Exception:
-        return [{
-            "id": 1,
-            "question": f"What is the main concept covered in {doc_title}?",
-            "options": [
-                "The primary theoretical framework",
-                "Implementation details",
-                "Historical context",
-                "Mathematical derivations"
-            ],
-            "correct": 0,
-            "explanation": "AI generation failed — please try again."
-        }]
+        if isinstance(questions, dict):
+            questions = questions.get("questions", [])
+        if not isinstance(questions, list):
+            return []
+
+        valid = []
+        for question in questions:
+            if not isinstance(question, dict):
+                continue
+            prompt = question.get("question")
+            options = question.get("options")
+            correct = question.get("correct", question.get("correct_index", 0))
+            if not isinstance(prompt, str) or not prompt.strip() or not isinstance(options, list) or len(options) < 2:
+                continue
+            if isinstance(correct, str):
+                correct = ord(correct.strip().upper()) - ord("A") if len(correct.strip()) == 1 else -1
+            if not isinstance(correct, int) or not 0 <= correct < len(options):
+                continue
+            valid.append({
+                "id": len(valid) + 1,
+                "question": prompt.strip(),
+                "options": [str(option) for option in options],
+                "correct": correct,
+                "explanation": str(question.get("explanation", "")),
+            })
+        return valid[:max(1, min(count, 20))]
+    except (json.JSONDecodeError, TypeError, ValueError):
+        return []
 
 
 

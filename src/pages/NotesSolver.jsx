@@ -286,10 +286,11 @@ export default function NotesSolver() {
         setDocQuizzes(prev => ({ ...prev, [selectedDocId || activeDoc.id]: questions }));
         return;
       }
-      throw new Error('Local fallback');
+      throw new Error('The AI service returned no usable questions. A local practice quiz is available below.');
     } catch (err) {
       const fb = getLocalSmartContent(activeDoc.title, activeDoc.subject);
       setDocQuizzes(prev => ({ ...prev, [selectedDocId || activeDoc.id]: fb.quiz }));
+      setQuizError(err?.message || 'AI quiz generation failed. A local practice quiz is available below.');
     } finally {
       setIsLoadingQuiz(false);
     }

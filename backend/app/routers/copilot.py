@@ -220,7 +220,7 @@ async def chat_with_copilot(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Real AI copilot — powered by Google Gemini 2.0 Flash (free) via OpenRouter."""
+    """AI copilot powered by the OpenRouter free-model router."""
     # Fetch live attendance for contextual reasoning
     stmt = select(AttendanceSubject).where(AttendanceSubject.user_id == current_user.id)
     subs = (await db.execute(stmt)).scalars().all()

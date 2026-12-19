@@ -15,11 +15,27 @@ import {
 } from 'lucide-react';
 import { StudyDistributionChart } from '../components/VisualCharts';
 
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const MONTH_WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const startOfWeek = (date) => {
+  const result = new Date(date);
+  result.setHours(0, 0, 0, 0);
+  result.setDate(result.getDate() - ((result.getDay() + 6) % 7));
+  return result;
+};
+const addDays = (date, count) => {
+  const result = new Date(date);
+  result.setDate(result.getDate() + count);
+  return result;
+};
+const formatCalendarDate = (date, options) => new Intl.DateTimeFormat(undefined, options).format(date);
+
 export default function Planner() {
   const { quizResults } = useApp();
   const navigate = useNavigate();
   const [viewMode, setViewMode] = useState('calendar'); // 'calendar' | 'list'
   const [calendarSpan, setCalendarSpan] = useState('week'); // 'week' | 'month'
+  const [calendarDate, setCalendarDate] = useState(() => new Date());
   const [isGenerating, setIsGenerating] = useState(false);
   const [panicMode, setPanicMode] = useState(false);
   const [examSubject, setExamSubject] = useState('');
@@ -189,7 +205,30 @@ export default function Planner() {
     }, 1000);
   };
 
-  const daysOfWeek = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const weekStart = startOfWeek(calendarDate);
+  const weekDays = WEEKDAYS.map((day, index) => ({ day, date: addDays(weekStart, index) }));
+  const monthStart = new Date(calendarDate.getFullYear(), calendarDate.getMonth(), 1);
+  const monthEnd = new Date(calendarDate.getFullYear(), calendarDate.getMonth() + 1, 0);
+  const monthGridStart = addDays(monthStart, -monthStart.getDay());
+  const monthGridEnd = addDays(monthEnd, 6 - monthEnd.getDay());
+  const monthDays = Array.from({ length: Math.round((monthGridEnd - monthGridStart) / 86400000) + 1 }, (_, index) => addDays(monthGridStart, index));
+  const changeCalendar = (direction) => setCalendarDate((date) => calendarSpan === 'week'
+    ? addDays(date, direction * 7)
+    : new Date(date.getFullYear(), date.getMonth() + direction, 1));
+  const calendarHeading = calendarSpan === 'week'
+    ? `${formatCalendarDate(weekDays[0].date, { month: 'long', day: 'numeric' })} – ${formatCalendarDate(weekDays[6].date, { month: 'long', day: 'numeric', year: 'numeric' })}`
+    : formatCalendarDate(calendarDate, { month: 'long', year: 'numeric' });
+  const taskCard = (item, compact = false) => (
+    <div key={item.id} role="button" tabIndex={0} onClick={() => toggleTask(item.id)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') toggleTask(item.id); }}
+      className={`p-2.5 rounded-xl border cursor-pointer transition-all ${item.completed ? 'bg-darkBg/40 border-darkBorder opacity-50' : item.type === 'Exam' ? 'bg-rose-950/30 border-rose-500/40 text-rose-200' : 'bg-darkBg border-darkBorder/80 hover:border-lime-600'}`}>
+      <div className="flex items-center justify-between mb-1">
+        <span className={`text-[9px] font-bold uppercase px-1.5 py-0.5 rounded ${item.type === 'Exam' ? 'bg-rose-500/30 text-rose-700' : 'bg-lime-100 text-black'}`}>{item.type}</span>
+        <span className={`w-3.5 h-3.5 rounded border flex items-center justify-center ${item.completed ? 'bg-lime-500 border-lime-500 text-black' : 'border-slate-400'}`}>{item.completed && <CheckCircle2 className="w-3 h-3" />}</span>
+      </div>
+      <h4 className={`text-xs font-semibold line-clamp-2 ${item.completed ? 'line-through text-slate-500' : 'text-black'}`}>{item.title}</h4>
+      {!compact && <span className="text-[10px] text-slate-600 block mt-1">{item.date.includes(',') ? item.date.split(',').slice(1).join(',').trim() : item.date}</span>}
+    </div>
+  );
 
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
@@ -256,11 +295,11 @@ export default function Planner() {
       {viewMode === 'calendar' && (
         <div className="flex items-center justify-between bg-darkCard/60 border border-darkBorder p-3 rounded-2xl">
           <div className="flex items-center gap-2">
-            <button className="p-1.5 rounded-lg bg-darkBg text-slate-400 hover:text-white">
+            <button type="button" aria-label={calendarSpan === 'week' ? 'Previous week' : 'Previous month'} onClick={() => changeCalendar(-1)} className="p-1.5 rounded-lg bg-darkBg text-slate-600 hover:text-black">
               <ChevronLeft className="w-4 h-4" />
             </button>
-            <span className="text-xs sm:text-sm font-bold text-white">October 14 – October 20, 2024</span>
-            <button className="p-1.5 rounded-lg bg-darkBg text-slate-400 hover:text-white">
+            <span className="text-xs sm:text-sm font-bold text-black" aria-live="polite">{calendarHeading}</span>
+            <button type="button" aria-label={calendarSpan === 'week' ? 'Next week' : 'Next month'} onClick={() => changeCalendar(1)} className="p-1.5 rounded-lg bg-darkBg text-slate-600 hover:text-black">
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
@@ -269,7 +308,7 @@ export default function Planner() {
             <button
               onClick={() => setCalendarSpan('week')}
               className={`px-3 py-1 rounded-lg font-semibold ${
-                calendarSpan === 'week' ? 'bg-indigo-500/20 text-indigo-300' : 'text-slate-400'
+                calendarSpan === 'week' ? 'bg-lime-100 text-black' : 'text-slate-600'
               }`}
             >
               Week View
@@ -277,7 +316,7 @@ export default function Planner() {
             <button
               onClick={() => setCalendarSpan('month')}
               className={`px-3 py-1 rounded-lg font-semibold ${
-                calendarSpan === 'month' ? 'bg-indigo-500/20 text-indigo-300' : 'text-slate-400'
+                calendarSpan === 'month' ? 'bg-lime-100 text-black' : 'text-slate-600'
               }`}
             >
               Month View
@@ -287,61 +326,30 @@ export default function Planner() {
       )}
 
       {/* Calendar View (Desktop grid / Day lanes) */}
-      {viewMode === 'calendar' ? (
+      {viewMode === 'calendar' ? calendarSpan === 'week' ? (
         <div className="grid grid-cols-1 md:grid-cols-7 gap-3">
-          {daysOfWeek.map((day) => {
-            const dayItems = studyPlan.filter(p => p.day === day);
-            return (
-              <div 
-                key={day} 
-                className="min-h-[280px] p-3 rounded-2xl bg-darkCard/70 border border-darkBorder flex flex-col gap-2"
-              >
-                <div className="pb-2 border-b border-darkBorder flex items-center justify-between">
-                  <span className="text-xs font-extrabold text-slate-300">{day}</span>
-                  <span className="text-[10px] text-slate-500">{dayItems.length} blocks</span>
-                </div>
-
-                <div className="space-y-2 flex-1 overflow-y-auto">
-                  {dayItems.length === 0 ? (
-                    <div className="h-full flex items-center justify-center text-[11px] text-slate-600">
-                      No study blocks
-                    </div>
-                  ) : (
-                    dayItems.map((item) => (
-                      <div
-                        key={item.id}
-                        onClick={() => toggleTask(item.id)}
-                        className={`p-2.5 rounded-xl border cursor-pointer transition-all ${
-                          item.completed 
-                            ? 'bg-darkBg/40 border-darkBorder opacity-50' 
-                            : item.type === 'Exam'
-                              ? 'bg-rose-950/30 border-rose-500/40 text-rose-200'
-                              : 'bg-darkBg border-darkBorder/80 hover:border-indigo-500/50'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between mb-1">
-                          <span className={`text-[9px] font-bold uppercase px-1.5 py-0.2 rounded ${
-                            item.type === 'Exam' ? 'bg-rose-500/30 text-rose-300' : 'bg-indigo-500/20 text-indigo-300'
-                          }`}>
-                            {item.type}
-                          </span>
-                          <span className={`w-3.5 h-3.5 rounded border flex items-center justify-center ${
-                            item.completed ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-600'
-                          }`}>
-                            {item.completed && <CheckCircle2 className="w-3 h-3" />}
-                          </span>
-                        </div>
-                        <h4 className={`text-xs font-semibold line-clamp-2 ${item.completed ? 'line-through text-slate-500' : 'text-black'}`}>
-                          {item.title}
-                        </h4>
-                        <span className="text-[10px] text-slate-400 block mt-1">{item.date.split(',')[1]}</span>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </div>
-            );
+          {weekDays.map(({ day, date }) => {
+            const dayItems = studyPlan.filter((item) => item.day === day);
+            return <section key={day} className="min-h-[280px] p-3 rounded-2xl bg-darkCard/70 border border-darkBorder flex flex-col gap-2">
+              <div className="pb-2 border-b border-darkBorder flex items-center justify-between"><span className="text-xs font-extrabold text-black">{day}, {formatCalendarDate(date, { day: 'numeric', month: 'short' })}</span><span className="text-[10px] text-slate-600">{dayItems.length} blocks</span></div>
+              <div className="space-y-2 flex-1 overflow-y-auto">{dayItems.length ? dayItems.map((item) => taskCard(item)) : <div className="h-full flex items-center justify-center text-[11px] text-slate-600">No study blocks</div>}</div>
+            </section>;
           })}
+        </div>
+      ) : (
+        <div className="overflow-x-auto rounded-2xl border border-darkBorder bg-darkCard/60 p-2 sm:p-3">
+          <div className="min-w-[680px] grid grid-cols-7 gap-1.5">
+            {MONTH_WEEKDAYS.map((day) => <div key={day} className="p-2 text-center text-xs font-bold text-slate-600">{day}</div>)}
+            {monthDays.map((date) => {
+              const inMonth = date.getMonth() === calendarDate.getMonth();
+              const weekday = WEEKDAYS[(date.getDay() + 6) % 7];
+              const dayItems = inMonth ? studyPlan.filter((item) => item.day === weekday) : [];
+              return <div key={date.toISOString()} className={`min-h-28 rounded-xl border p-2 ${inMonth ? 'border-darkBorder bg-white/60' : 'border-transparent bg-transparent opacity-40'}`}>
+                <div className="mb-1 flex items-center justify-between"><span className={`text-xs font-semibold ${inMonth ? 'text-black' : 'text-slate-500'}`}>{date.getDate()}</span>{dayItems.length > 0 && <span className="text-[9px] text-slate-500">{dayItems.length}</span>}</div>
+                <div className="space-y-1">{dayItems.map((item) => taskCard(item, true))}</div>
+              </div>;
+            })}
+          </div>
         </div>
       ) : (
         /* List View (Ideal for mobile or consolidated task checklist) */

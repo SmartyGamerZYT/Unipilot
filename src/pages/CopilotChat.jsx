@@ -101,27 +101,33 @@ export default function CopilotChat() {
       const lower = queryText.toLowerCase();
       let botResponse;
       if (lower.includes('bunk') || lower.includes('attendance')) {
+        const rows = attendance.map((subject) => {
+          const held = Number(subject.held) || 0;
+          const attended = Number(subject.attended) || 0;
+          const percent = held ? ((attended / held) * 100).toFixed(1) : '0.0';
+          return `${subject.name} (${subject.code}): ${attended}/${held} classes, ${percent}% (required ${subject.required || 75}%).`;
+        });
         botResponse = {
           id: `bot-${Date.now()}`,
           sender: 'assistant',
-          text: 'Here is your real-time attendance diagnosis across active courses:',
-          type: 'structured_attendance',
-          data: {
-            subject: 'Database Management Systems',
-            held: 28,
-            attended: 20,
-            currentPct: 71.4,
-            requiredPct: 75,
-            bunkPct: 68.9,
-            actionAdvice: 'DBMS is currently in the danger zone. Distributed Systems (86.1%) and AI (87.5%) can safely accommodate 1-2 absences.'
-          },
+          text: rows.length ? `Here is the attendance saved in your account:\n\n${rows.map((row) => `• ${row}`).join('\n')}` : 'There is no attendance data saved yet. Add your subjects on the Attendance page first.',
+          type: 'text',
+          data: null,
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        };
+      } else if (lower.includes('due') || lower.includes('assignment') || lower.includes('deadline')) {
+        const rows = assignments.map((assignment) => `• ${assignment.title} — ${assignment.subject}, ${assignment.dueDate} (${assignment.status}).`);
+        botResponse = {
+          id: `bot-${Date.now()}`, sender: 'assistant',
+          text: rows.length ? `Here are the assignments saved in your planner:\n\n${rows.join('\n')}` : 'There are no assignments saved in your planner yet.',
+          type: 'text', data: null,
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
         };
       } else {
         botResponse = {
           id: `bot-${Date.now()}`,
           sender: 'assistant',
-          text: `I analyzed "${queryText}". I can calculate attendance impacts, generate study roadmaps, or synthesize your activity feed into resume bullets.`,
+          text: 'The AI service is temporarily unavailable. You can still review your notes, plan, and attendance while it reconnects.',
           type: 'text',
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
         };

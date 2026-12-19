@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, ArrowUpRight, BookOpenCheck, CalendarDays, CheckCircle2, Compass, GraduationCap, Sparkles, Target } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, BookOpenCheck, CalendarDays, Compass, GraduationCap, Sparkles, Target } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import ThemeToggle from '../components/ThemeToggle';
 
@@ -28,15 +28,12 @@ export default function MarketingLanding() {
 
       <section className="marketing-hero mx-auto grid max-w-7xl items-center gap-10 px-6 py-14 lg:grid-cols-2 lg:px-10 lg:py-20">
         <div className="max-w-2xl">
-          <p className="mb-6 flex items-center gap-2 text-sm font-semibold tracking-wide text-emerald-900"><span className="h-2 w-2 rounded-full bg-lime-600"/> A clearer route through college</p>
+          <p className="mb-5 flex items-center gap-2 text-sm font-semibold tracking-wide text-slate-600"><span className="h-2 w-2 rounded-full bg-lime-600"/> Your college life, organized</p>
           <h1 className="marketing-title">Your next step,<br/> <em>in focus.</em></h1>
-          <p className="mt-6 max-w-xl text-lg leading-relaxed text-slate-600">UniPilot brings your timetable, notes, attendance, and career goals into one calm place—so you can see what matters today and what to build next.</p>
+          <p className="mt-6 max-w-xl text-lg leading-relaxed text-slate-600">Plan your studies, learn from your notes, and move toward your next career step.</p>
           <div className="mt-8 flex flex-wrap items-center gap-5">
             <Link to="/auth" className="marketing-button px-6 py-4">Start your journey <ArrowRight className="h-4 w-4"/></Link>
             <a href="#features" className="inline-flex items-center gap-2 text-sm font-semibold text-emerald-900">Explore the tools <ArrowUpRight className="h-4 w-4"/></a>
-          </div>
-          <div className="mt-10 flex flex-wrap gap-x-6 gap-y-3 text-xs font-medium text-slate-600">
-            {['Plan around your real week','Learn from your own notes','Grow a skills-based resume'].map((item)=><span key={item} className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-emerald-800"/>{item}</span>)}
           </div>
         </div>
 

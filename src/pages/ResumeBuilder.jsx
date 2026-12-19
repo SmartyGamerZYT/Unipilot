@@ -80,7 +80,7 @@ export default function ResumeBuilder() {
 
   const handleExportPDF = () => {
     setIsExporting(true);
-    const opened = printResumePdf(user, activities);
+    const opened = printResumePdf(user, activities, { sections, customBullets });
     setIsExporting(false);
     setExportSuccess(opened);
     setTimeout(() => setExportSuccess(false), 3000);
