@@ -34,7 +34,7 @@ export default function SkillGapRadar({ subjects = [] }) {
       });
       setResult(response);
     } catch (err) {
-      setError('Could not load the skills comparison. Check the backend and try again.');
+      setError(err?.message || 'Could not load the skills comparison.');
     } finally { setLoading(false); }
   };
 
