@@ -11,6 +11,7 @@ import {
   ChevronDown
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import ThemeToggle from './ThemeToggle';
 
 export default function TopBar() {
   const navigate = useNavigate();
@@ -27,16 +28,16 @@ export default function TopBar() {
   const unreadCount = notifications.filter(n => !n.read).length;
 
   return (
-    <header className="sticky top-0 z-30 h-16 bg-white/90 backdrop-blur-xl border-b border-slate-200 px-4 lg:px-8 flex items-center justify-between gap-4">
+    <header className="app-topbar sticky top-0 z-30 h-16 bg-white border-b border-slate-200 px-4 lg:px-8 flex items-center justify-between gap-4">
       {/* Search / Copilot Input trigger */}
       <div className="flex items-center gap-3 flex-1 max-w-md">
         <div 
           onClick={() => navigate('/chat')}
-          className="w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-slate-100/90 border border-slate-200 text-xs text-slate-500 cursor-pointer hover:border-indigo-400 hover:bg-slate-50 transition-all group shadow-sm"
+          className="global-search w-full flex items-center gap-2.5 px-3.5 py-2 rounded-none bg-slate-800 border border-slate-700 text-xs text-slate-400 cursor-pointer transition-all group"
         >
           <Sparkles className="w-4 h-4 text-indigo-600 group-hover:text-indigo-500 transition-colors" />
           <span className="truncate">Ask UniPilot anything... (e.g. &ldquo;Can I bunk today?&rdquo;)</span>
-          <kbd className="hidden sm:inline-block ml-auto text-[10px] bg-white px-1.5 py-0.5 rounded text-slate-500 font-mono border border-slate-200 shadow-2xs">
+          <kbd className="ticket-tag hidden sm:inline-block ml-auto px-1.5 py-0.5 bg-white text-slate-500 font-mono border border-slate-200">
             Ctrl K
           </kbd>
         </div>
@@ -59,7 +60,7 @@ export default function TopBar() {
             <span>Regenerate</span>
           </button>
         ) : (
-          <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs">
+          <div className="ticket-tag hidden sm:flex items-center gap-1.5 px-2.5 py-1 bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs">
             <Check className="w-3.5 h-3.5" />
             <span className="font-medium text-[11px]">Resume & Portfolio Synced</span>
           </div>
@@ -72,7 +73,7 @@ export default function TopBar() {
               setShowNotifications(!showNotifications);
               if (!showNotifications) markAllNotificationsRead();
             }}
-            className="p-2 rounded-xl bg-slate-100 border border-slate-200 text-slate-600 hover:text-black font-extrabold hover:bg-slate-200 transition-colors relative"
+            className="topbar-control p-2 rounded-none bg-slate-800 border border-slate-700 text-slate-300 hover:text-white font-extrabold transition-colors relative"
             aria-label="Notifications"
           >
             <Bell className="w-4 h-4" />
@@ -112,11 +113,12 @@ export default function TopBar() {
         {/* Quick Add Button */}
         <button
           onClick={() => setQuickAddOpen(true)}
-          className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 via-indigo-500 to-sky-500 hover:from-indigo-500 hover:to-sky-400 text-white font-semibold text-xs shadow-md transition-all active:scale-95"
+          className="quick-add flex items-center gap-1.5 px-3.5 py-2 rounded-none bg-rose-500 text-white font-semibold text-xs transition-all active:scale-95"
         >
           <Plus className="w-4 h-4 stroke-[2.5]" />
           <span className="hidden sm:inline">Quick Add</span>
         </button>
+        <ThemeToggle />
       </div>
     </header>
   );

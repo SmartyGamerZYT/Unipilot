@@ -74,7 +74,7 @@ export default function GlobalChatWidget() {
             />
             <button
               type="submit"
-              className="absolute right-1.5 top-1.5 p-1 rounded-lg bg-indigo-600 text-white hover:bg-indigo-500 transition-colors shadow-2xs"
+              className="ask-send absolute right-1.5 top-1.5 p-1 rounded-lg bg-indigo-600 text-white hover:bg-indigo-500 transition-colors shadow-2xs"
             >
               <Send className="w-3 h-3" />
             </button>
@@ -83,10 +83,10 @@ export default function GlobalChatWidget() {
       ) : (
         <button
           onClick={() => setOpen(true)}
-          className="flex items-center gap-2.5 px-4 py-3 rounded-full bg-gradient-to-r from-indigo-600 via-indigo-500 to-sky-500 text-white font-medium text-xs shadow-glow-primary hover:scale-105 transition-all group"
+          className="ask-launcher shape-chamfer-sm flex items-center gap-2.5 px-4 py-3 rounded-none bg-rose-500 text-white font-medium text-xs hover:scale-105 transition-all group"
           aria-label="Ask UniPilot"
         >
-          <Sparkles className="w-4 h-4 animate-pulse" />
+          <Sparkles className="w-4 h-4" />
           <span className="hidden sm:inline font-semibold">Ask UniPilot</span>
         </button>
       )}

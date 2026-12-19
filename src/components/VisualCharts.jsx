@@ -47,7 +47,7 @@ export function AttendanceThresholdChart({ attendance, selectedSubjectId, onSele
   const thresholdY = chartHeight - (75 / 100) * chartHeight;
 
   return (
-    <div className="p-5 sm:p-6 rounded-3xl bg-darkCard/90 border border-darkBorder shadow-xl relative overflow-hidden space-y-4">
+    <div className="shape-chamfer p-5 sm:p-6 rounded-3xl bg-darkCard/90 border border-darkBorder relative overflow-hidden space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-darkBorder/70">
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
@@ -89,21 +89,6 @@ export function AttendanceThresholdChart({ attendance, selectedSubjectId, onSele
           viewBox={`0 0 ${chartWidth} ${chartHeight + 42}`}
           className="w-full h-44 sm:h-52 overflow-visible select-none min-w-[480px]"
         >
-          <defs>
-            <linearGradient id="barSafe" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor="#32D74B" />
-              <stop offset="100%" stopColor="#32D74B" />
-            </linearGradient>
-            <linearGradient id="barWarning" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor="#FF453A" />
-              <stop offset="100%" stopColor="#FF453A" />
-            </linearGradient>
-            <linearGradient id="barDanger" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor="#FF453A" />
-              <stop offset="100%" stopColor="#FF453A" />
-            </linearGradient>
-          </defs>
-
           {/* Grid lines (25%, 50%, 75%, 100%) */}
           {[25, 50, 75, 100].map((level) => {
             const y = chartHeight - (level / 100) * chartHeight;
@@ -115,7 +100,7 @@ export function AttendanceThresholdChart({ attendance, selectedSubjectId, onSele
                   y1={y}
                   x2={chartWidth}
                   y2={y}
-                  stroke={is75 ? '#FF453A' : '#2C2C2E'}
+                  stroke={is75 ? 'var(--accent)' : 'var(--line)'}
                   strokeWidth={is75 ? '1.5' : '0.75'}
                   strokeDasharray={is75 ? '4 4' : '2 2'}
                   opacity={is75 ? '0.85' : '0.4'}
@@ -124,7 +109,7 @@ export function AttendanceThresholdChart({ attendance, selectedSubjectId, onSele
                   x={chartWidth - 6}
                   y={y - 4}
                   textAnchor="end"
-                  fill={is75 ? '#FF453A' : '#98989D'}
+                  fill={is75 ? 'var(--ink)' : 'var(--muted)'}
                   fontSize="10"
                   fontWeight={is75 ? 'bold' : 'normal'}
                   fontFamily="monospace"
@@ -144,14 +129,14 @@ export function AttendanceThresholdChart({ attendance, selectedSubjectId, onSele
             const isSelected = selectedSubjectId === sub.id;
             const isHovered = hoveredIndex === idx;
 
-            let fill = 'url(#barSafe)';
-            let stroke = '#32D74B';
+            let fill = 'var(--accent)';
+            let stroke = 'var(--accent)';
             if (sub.isCritical) {
-              fill = 'url(#barDanger)';
-              stroke = '#FF453A';
+              fill = 'var(--ink)';
+              stroke = 'var(--ink)';
             } else if (sub.isWarning) {
-              fill = 'url(#barWarning)';
-              stroke = '#FF453A';
+              fill = 'var(--accent-soft)';
+              stroke = 'var(--accent)';
             }
 
             return (
@@ -194,7 +179,7 @@ export function AttendanceThresholdChart({ attendance, selectedSubjectId, onSele
                   x={x + barWidth / 2}
                   y={Math.max(14, y - 6)}
                   textAnchor="middle"
-                  fill="#FFFFFF"
+                  fill="var(--ink)"
                   fontSize="11"
                   fontWeight="bold"
                   fontFamily="monospace"
@@ -207,7 +192,7 @@ export function AttendanceThresholdChart({ attendance, selectedSubjectId, onSele
                   x={x + barWidth / 2}
                   y={chartHeight + 16}
                   textAnchor="middle"
-                  fill={isSelected ? '#00E5FF' : '#98989D'}
+                  fill={isSelected ? 'var(--ink)' : 'var(--muted)'}
                   fontSize="11"
                   fontWeight={isSelected ? 'bold' : '600'}
                 >
@@ -219,7 +204,7 @@ export function AttendanceThresholdChart({ attendance, selectedSubjectId, onSele
                   x={x + barWidth / 2}
                   y={chartHeight + 30}
                   textAnchor="middle"
-                  fill="#98989D"
+                  fill="var(--muted)"
                   fontSize="9.5"
                   fontFamily="monospace"
                 >
@@ -277,7 +262,7 @@ export function AttendanceTrendChart() {
   const cutoffY = paddingY + ((100 - 75) / 40) * (h - 2 * paddingY);
 
   return (
-    <div className="p-5 rounded-3xl bg-darkCard/80 border border-darkBorder shadow-xl space-y-3">
+    <div className="shape-chamfer p-5 rounded-3xl bg-darkCard/80 border border-darkBorder space-y-3">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <TrendingUp className="w-4 h-4 text-sky-400" />
@@ -294,20 +279,13 @@ export function AttendanceTrendChart() {
 
       <div className="relative pt-1">
         <svg viewBox={`0 0 ${w} ${h + 20}`} className="w-full h-36 overflow-visible select-none">
-          <defs>
-            <linearGradient id="trendGradient" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor="#00E5FF" stopOpacity="0.34" />
-              <stop offset="100%" stopColor="#32D74B" stopOpacity="0.02" />
-            </linearGradient>
-          </defs>
-
           {/* 75% Safe Threshold Cutoff line */}
           <line
             x1={paddingX}
             y1={cutoffY}
             x2={w - paddingX}
             y2={cutoffY}
-            stroke="#FF453A"
+            stroke="var(--accent)"
             strokeWidth="1.2"
             strokeDasharray="3 3"
             opacity="0.85"
@@ -315,7 +293,7 @@ export function AttendanceTrendChart() {
           <text
             x={w - paddingX + 5}
             y={cutoffY + 3}
-            fill="#FF453A"
+            fill="var(--ink)"
             fontSize="9"
             fontWeight="bold"
             fontFamily="monospace"
@@ -323,14 +301,13 @@ export function AttendanceTrendChart() {
             75%
           </text>
 
-          {/* Gradient Area */}
-          <path d={areaD} fill="url(#trendGradient)" />
+          <path d={areaD} fill="var(--accent)" fillOpacity="0.08" />
 
           {/* Curve Line */}
           <path
             d={pathD}
             fill="none"
-            stroke="#00E5FF"
+            stroke="var(--accent)"
             strokeWidth="2.5"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -343,15 +320,15 @@ export function AttendanceTrendChart() {
                 cx={pt.x}
                 cy={pt.y}
                 r="4.5"
-                fill="#1E1E1E"
-                stroke={pt.pct >= 75 ? '#00E5FF' : '#FF453A'}
+                fill="var(--surface)"
+                stroke={pt.pct >= 75 ? 'var(--accent)' : 'var(--ink)'}
                 strokeWidth="2.5"
               />
               <text
                 x={pt.x}
                 y={pt.y - 8}
                 textAnchor="middle"
-                fill="#FFFFFF"
+                fill="var(--ink)"
                 fontSize="10"
                 fontWeight="bold"
                 fontFamily="monospace"
@@ -362,7 +339,7 @@ export function AttendanceTrendChart() {
                 x={pt.x}
                 y={h + 12}
                 textAnchor="middle"
-                fill="#98989D"
+                fill="var(--muted)"
                 fontSize="10"
                 fontWeight="600"
               >
@@ -398,7 +375,7 @@ export function WeeklyWorkloadChart() {
   const maxHours = 7;
 
   return (
-    <div className="p-6 rounded-3xl bg-darkCard/80 border border-darkBorder shadow-xl space-y-4">
+    <div className="shape-chamfer p-6 rounded-3xl bg-darkCard/80 border border-darkBorder space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-darkBorder/70">
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-xl bg-sky-500/10 border border-sky-500/20 flex items-center justify-center text-sky-400">
@@ -411,12 +388,12 @@ export function WeeklyWorkloadChart() {
         </div>
 
         <div className="flex items-center gap-3 text-xs">
-          <span className="flex items-center gap-1.5 text-indigo-300 font-semibold">
-            <span className="w-3 h-3 rounded bg-indigo-500" />
+          <span className="flex items-center gap-1.5 text-slate-800 font-semibold">
+            <span className="w-3 h-3 rounded bg-slate-900" />
             <span>Lectures ({totalClasses}h)</span>
           </span>
-          <span className="flex items-center gap-1.5 text-sky-300 font-semibold">
-            <span className="w-3 h-3 rounded bg-sky-400" />
+          <span className="flex items-center gap-1.5 text-rose-500 font-semibold">
+            <span className="w-3 h-3 rounded bg-rose-500" />
             <span>Self-Study ({totalStudy}h)</span>
           </span>
         </div>
@@ -435,8 +412,8 @@ export function WeeklyWorkloadChart() {
               onClick={() => setActiveDay(i)}
               className={`p-2.5 rounded-2xl border transition-all cursor-pointer flex flex-col items-center justify-between ${
                 isSelected
-                  ? 'bg-indigo-50 border-indigo-200 shadow-glow-primary'
-                  : 'bg-slate-50 border-slate-200 hover:border-indigo-200'
+                    ? 'bg-slate-100 border-slate-200 shadow-glow-primary'
+                  : 'bg-slate-50 border-slate-200 hover:border-rose-200'
               }`}
             >
               <span className="text-[11px] font-mono text-slate-600 mb-2 font-semibold">
@@ -444,11 +421,14 @@ export function WeeklyWorkloadChart() {
               </span>
 
               {/* Stacked Visual Bar */}
-              <div className="w-7 sm:w-8 h-28 bg-slate-100 rounded-xl flex flex-col justify-end p-1 gap-1 overflow-hidden border border-slate-200">
+              <div className="velocity-chart-bars w-7 sm:w-8 h-28 bg-slate-100 rounded-none flex flex-col justify-end p-1 gap-1 overflow-hidden border border-slate-200">
+                <div className="pointer-events-none absolute inset-x-1 top-1 bottom-1 z-0 flex flex-col justify-between">
+                  {[0, 1, 2].map((line) => <span key={line} className="border-t border-dashed border-slate-200" />)}
+                </div>
                 {/* Study Hours (Sky) */}
                 {d.studyHours > 0 && (
                   <div
-                    className="w-full bg-gradient-to-t from-sky-500 to-sky-400 rounded-md transition-all duration-300 shadow-sm"
+                    className="relative z-10 w-full bg-rose-500 rounded-none transition-all duration-300"
                     style={{ height: `${studyH}%` }}
                     title={`Study: ${d.studyHours}h`}
                   />
@@ -456,7 +436,7 @@ export function WeeklyWorkloadChart() {
                 {/* Class Hours (Indigo) */}
                 {d.classHours > 0 && (
                   <div
-                    className="w-full bg-gradient-to-t from-indigo-600 to-indigo-500 rounded-md transition-all duration-300 shadow-sm"
+                    className="relative z-10 w-full bg-ink rounded-none transition-all duration-300"
                     style={{ height: `${classH}%` }}
                     title={`Lectures: ${d.classHours}h`}
                   />
@@ -466,7 +446,7 @@ export function WeeklyWorkloadChart() {
               {/* Day Label */}
               <span
                 className={`text-xs mt-2 font-bold ${
-                  isSelected ? 'text-indigo-400' : 'text-slate-700'
+                  isSelected ? 'text-slate-900' : 'text-slate-700'
                 }`}
               >
                 {d.day}
@@ -515,11 +495,11 @@ export function StudyDistributionChart({ studyPlan }) {
   const subjectList = Object.values(subjectMap);
 
   const colors = [
-    { fill: '#00E5FF', text: 'text-sky-400', bg: 'bg-sky-400' },
-    { fill: '#32D74B', text: 'text-emerald-400', bg: 'bg-emerald-400' },
-    { fill: '#FF453A', text: 'text-rose-400', bg: 'bg-rose-400' },
-    { fill: '#00E5FF', text: 'text-sky-400', bg: 'bg-sky-400' },
-    { fill: '#32D74B', text: 'text-emerald-400', bg: 'bg-emerald-400' },
+    { fill: 'var(--accent)', text: 'text-rose-500', bg: 'bg-rose-500' },
+    { fill: 'var(--ink)', text: 'text-emerald-600', bg: 'bg-emerald-600' },
+    { fill: 'var(--accent-soft)', text: 'text-amber-700', bg: 'bg-amber-600' },
+    { fill: 'var(--accent)', text: 'text-rose-600', bg: 'bg-rose-600' },
+    { fill: 'var(--ink)', text: 'text-slate-900', bg: 'bg-ink' },
   ];
 
   // SVG Radial Donut
@@ -528,7 +508,7 @@ export function StudyDistributionChart({ studyPlan }) {
   const strokeDashoffset = circumference - (completionPct / 100) * circumference;
 
   return (
-    <div className="p-6 rounded-3xl bg-darkCard/80 border border-darkBorder shadow-xl space-y-4">
+    <div className="p-6 rounded-3xl bg-darkCard/80 border border-darkBorder space-y-4">
       <div className="flex items-center justify-between pb-3 border-b border-darkBorder/70">
         <div>
           <h3 className="text-base font-bold text-slate-900">Study Load & Completion Breakdown</h3>
@@ -558,7 +538,7 @@ export function StudyDistributionChart({ studyPlan }) {
                 cx="50"
                 cy="50"
                 r={radius}
-                stroke="#00E5FF"
+                stroke="var(--accent)"
                 strokeWidth="8"
                 fill="transparent"
                 strokeDasharray={circumference}

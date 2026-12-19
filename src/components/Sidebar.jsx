@@ -50,7 +50,7 @@ export default function Sidebar() {
   ];
 
   return (
-    <aside className="hidden lg:flex flex-col w-64 bg-white border-r border-slate-200 shadow-sm h-screen sticky top-0 z-40 select-none">
+    <aside className="app-sidebar hidden lg:flex flex-col w-64 bg-white border-r border-slate-200 h-screen sticky top-0 z-40 select-none">
       {/* Brand Header */}
       <div className="p-5 flex items-center justify-between border-b border-slate-100">
         <NavLink to="/dashboard" className="flex items-center gap-3 group">
@@ -62,7 +62,7 @@ export default function Sidebar() {
           <div>
             <div className="flex items-center gap-1.5">
               <span className="font-extrabold text-lg text-black tracking-tight">UniPilot</span>
-              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+              <span className="ticket-tag text-[10px] font-bold px-1.5 py-0.5 bg-indigo-50 text-indigo-700 border border-indigo-200">
                 PRO
               </span>
             </div>
@@ -128,12 +128,12 @@ export default function Sidebar() {
       )}
 
       {/* Profile Footer */}
-      <div className="p-3 border-t border-slate-200 bg-slate-50/80">
+      <div className="profile-footer p-3 border-t border-slate-200 bg-slate-50/80">
         <NavLink 
           to="/profile" 
           className="flex items-center gap-3 p-2 rounded-xl hover:bg-white transition-colors group border border-transparent hover:border-slate-200 shadow-2xs"
         >
-          <UserAvatar user={user} className="w-9 h-9" />
+          <UserAvatar user={user} className="profile-avatar w-9 h-9" />
           <div className="flex-1 min-w-0">
             <p className="text-xs font-bold text-black truncate group-hover:text-indigo-600">{user.name}</p>
             <p className="text-[11px] text-slate-600 truncate">{user.college}</p>
@@ -151,10 +151,10 @@ function NavLinkItem({ item }) {
     <NavLink
       to={item.to}
       className={({ isActive }) => `
-        group flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition-all duration-200
+        group flex items-center justify-between px-3 py-2.5 rounded-none text-xs font-semibold transition-all duration-200
         ${isActive 
-          ? 'bg-indigo-600 text-white shadow-sm font-bold' 
-          : 'text-slate-800 hover:text-black hover:bg-slate-100'
+          ? 'sidebar-active text-white font-bold' 
+          : 'text-slate-700 hover:text-black hover:bg-slate-100'
         }
       `}
     >
@@ -165,12 +165,12 @@ function NavLinkItem({ item }) {
 
       <div className="flex items-center gap-1.5 shrink-0">
         {item.badge && (
-          <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+          <span className="ticket-tag px-1.5 py-0.2 text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
             {item.badge}
           </span>
         )}
         {item.syncAlert && (
-          <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-900 border border-amber-200 flex items-center gap-1">
+          <span className="ticket-tag px-1.5 py-0.5 text-[10px] font-bold bg-amber-50 text-amber-900 border border-amber-200 flex items-center gap-1">
             <RefreshCw className="w-2.5 h-2.5 animate-spin text-amber-600" />
             Sync
           </span>

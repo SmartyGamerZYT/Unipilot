@@ -13,9 +13,12 @@ import {
   UserPlus, 
   Zap, 
   AlertCircle,
-  Loader2
+  Loader2,
+  Eye,
+  EyeOff
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import ThemeToggle from '../components/ThemeToggle';
 
 const EMPTY_TIMETABLE = { Monday: [], Tuesday: [], Wednesday: [], Thursday: [], Friday: [] };
 
@@ -37,6 +40,8 @@ export default function LandingPage() {
     semester: '' 
   });
   const [loginForm, setLoginForm] = useState({ email: '', password: '' });
+  const [showRegisterPassword, setShowRegisterPassword] = useState(false);
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
   const [classInfo, setClassInfo] = useState({ day: 'Monday', subject: '', time: '', room: '' });
   const [timetable, setTimetable] = useState(EMPTY_TIMETABLE);
 
@@ -108,16 +113,11 @@ export default function LandingPage() {
   };
 
   return (
-    <main className="relative min-h-screen overflow-hidden bg-slate-50 px-4 py-6 text-slate-900 sm:px-6">
-      {/* Soft Ambient Light Glows */}
-      <div className="pointer-events-none absolute -left-20 top-1/4 h-96 w-96 rounded-full bg-indigo-100/60 blur-[120px]" />
-      <div className="pointer-events-none absolute -right-20 bottom-10 h-96 w-96 rounded-full bg-sky-100/60 blur-[120px]" />
-      <div className="pointer-events-none absolute left-1/3 top-10 h-72 w-72 rounded-full bg-violet-100/40 blur-[100px]" />
-
+    <main className="auth-page relative min-h-screen overflow-hidden bg-darkBg px-4 py-6 text-slate-900 sm:px-6">
       {/* Header */}
-      <header className="relative z-10 mx-auto flex max-w-5xl items-center justify-between py-3">
+      <header className="auth-brand relative z-10 mx-auto flex max-w-5xl items-center justify-between py-3">
         <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-tr from-indigo-600 to-sky-500 shadow-md shadow-indigo-500/20 text-white">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-900 text-white">
             <Compass className="h-6 w-6" />
           </div>
           <div>
@@ -126,16 +126,17 @@ export default function LandingPage() {
           </div>
         </div>
 
-        <div className="hidden sm:flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 border border-emerald-200">
+        <div className="flex items-center gap-2">
+          <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 border border-emerald-200">
             <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" /> Live v1.0
           </span>
+          <ThemeToggle />
         </div>
       </header>
 
       {/* Main Container */}
       <section className="relative z-10 mx-auto flex min-h-[calc(100vh-100px)] max-w-5xl items-center justify-center py-8">
-        <div className="w-full max-w-2xl rounded-3xl border border-slate-200 bg-white/95 p-6 shadow-xl shadow-slate-200/50 backdrop-blur-xl sm:p-9">
+        <div className="auth-card shape-chamfer w-full max-w-2xl rounded-3xl border border-slate-200 bg-white p-6 sm:p-9">
           
           {/* Navigation Mode Selector Tabs */}
           <div className="mx-auto mb-7 flex flex-wrap items-center justify-center gap-1.5 rounded-2xl bg-slate-100 p-1.5 border border-slate-200">
@@ -227,15 +228,20 @@ export default function LandingPage() {
 
                 <label>
                   <span className="mb-1 block text-xs font-semibold text-slate-700">Password *</span>
-                  <input
-                    required
-                    type="password"
-                    minLength={4}
-                    value={profile.password}
-                    onChange={(e) => setProfile({ ...profile, password: e.target.value })}
-                    placeholder="••••••••"
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-100"
-                  />
+                  <div className="relative">
+                    <input
+                      required
+                      type={showRegisterPassword ? 'text' : 'password'}
+                      minLength={4}
+                      value={profile.password}
+                      onChange={(e) => setProfile({ ...profile, password: e.target.value })}
+                      placeholder="••••••••"
+                      className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 pr-11 text-xs text-slate-900 placeholder:text-slate-400 focus:border-rose-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-100"
+                    />
+                    <button type="button" onClick={() => setShowRegisterPassword((visible) => !visible)} aria-label={showRegisterPassword ? 'Hide password' : 'Show password'} className="absolute right-3 top-2.5 text-slate-500 hover:text-rose-600">
+                      {showRegisterPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
                 </label>
 
                 <label>
@@ -381,12 +387,15 @@ export default function LandingPage() {
                     <Lock className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
                     <input
                       required
-                      type="password"
+                      type={showLoginPassword ? 'text' : 'password'}
                       value={loginForm.password}
                       onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })}
                       placeholder="••••••••"
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-10 pr-3.5 py-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-100"
+                      className="w-full rounded-lg border border-slate-200 bg-white pl-10 pr-11 py-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-rose-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-100"
                     />
+                    <button type="button" onClick={() => setShowLoginPassword((visible) => !visible)} aria-label={showLoginPassword ? 'Hide password' : 'Show password'} className="absolute right-3 top-2.5 text-slate-500 hover:text-rose-600">
+                      {showLoginPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
                   </div>
                 </label>
 

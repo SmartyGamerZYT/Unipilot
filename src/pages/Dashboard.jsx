@@ -86,13 +86,14 @@ export default function Dashboard() {
     ? Math.round((attendanceTotals.attended / attendanceTotals.held) * 100)
     : 0;
   const openTaskCount = assignments.filter((item) => item.status !== 'Submitted').length;
+  const profileContext = [activeUser.course, activeUser.semester].filter(Boolean).join(' • ');
   const alertSubjects = activeAttendance.filter((subject) => {
     const pct = subject.held ? (subject.attended / subject.held) * 100 : 0;
     return pct < subject.required;
   });
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-300">
+    <div className="dashboard-page space-y-8 animate-in fade-in duration-300">
       {/* Admin Superview Mode Sticky Header */}
       {adminViewingStudent && (
         <div className="p-4 sm:p-5 rounded-3xl bg-gradient-to-r from-violet-50 via-white to-indigo-50 border border-violet-200 shadow-md backdrop-blur-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -139,13 +140,13 @@ export default function Dashboard() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-3xl sm:text-4xl font-extrabold text-black tracking-tight">
+            <h1 className="dashboard-greeting text-3xl sm:text-4xl font-semibold tracking-tight">
               Good morning, {activeUser.name.split(' ')[0]}
             </h1>
             
           </div>
-          <p className="text-sm text-slate-600 mt-1.5 font-medium">
-            {activeUser.course} • {activeUser.semester} • 4 classes scheduled today
+          <p className="dashboard-subtitle text-sm mt-1.5 font-medium">
+            {profileContext ? `${profileContext} • ` : ''}4 classes scheduled today
           </p>
         </div>
 
@@ -159,7 +160,7 @@ export default function Dashboard() {
           </button>
           <button
             onClick={() => setQuickAddOpen(true)}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold shadow-glow-primary transition-all"
+            className="quick-add flex items-center gap-2 px-4 py-2.5 rounded-none bg-rose-500 text-white text-sm font-semibold transition-all"
           >
             <Plus className="w-4 h-4" />
             <span>Quick Add</span>
@@ -197,7 +198,7 @@ export default function Dashboard() {
       {/* Quick Pinned Chat Bar */}
       <form 
         onSubmit={handleChatSubmit}
-        className="p-3 rounded-2xl bg-darkCard/80 border border-darkBorder/90 backdrop-blur-xl shadow-lg flex items-center gap-3 focus-within:border-indigo-500 transition-all"
+        className="shape-chamfer-sm p-3 bg-darkCard/80 border border-darkBorder/90 flex items-center gap-3 focus-within:border-indigo-500 transition-all"
       >
         <div className="pl-3 text-indigo-400 flex items-center gap-1.5 shrink-0">
           <Sparkles className="w-4 h-4" />
@@ -212,7 +213,7 @@ export default function Dashboard() {
         />
         <button
           type="submit"
-          className="p-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-sky-500 text-white hover:opacity-90 transition-opacity shrink-0"
+          className="ask-send p-2.5 rounded-none bg-rose-500 text-white hover:opacity-90 transition-opacity shrink-0"
         >
           <Send className="w-4 h-4" />
         </button>
@@ -238,7 +239,7 @@ export default function Dashboard() {
           {todayClasses.map((cls) => (
             <div
               key={cls.id}
-              className={`min-w-[250px] sm:flex-1 p-5 rounded-2xl border transition-all ${
+              className={`shape-chamfer min-w-[250px] sm:flex-1 p-5 border transition-all ${cls.status === 'current' ? 'live-now-card' : ''} ${
                 cls.status === 'current'
                   ? 'bg-indigo-50/80 border-indigo-300 shadow-sm'
                   : cls.status === 'completed'
@@ -249,12 +250,13 @@ export default function Dashboard() {
               <div className="flex items-center justify-between mb-2">
                 <span className="text-xs font-mono text-slate-400">{cls.time}</span>
                 {cls.status === 'current' && (
-                  <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] font-bold animate-pulse">
+                  <span className="ticket-tag flex items-center gap-1.5 px-2 py-0.5 bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-bold">
+                    <span className="status-dot w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />
                     LIVE NOW
                   </span>
                 )}
                 {cls.status === 'completed' && (
-                  <span className="text-slate-500 text-xs flex items-center gap-1 font-semibold">
+                  <span className="ticket-tag bg-emerald-50 border border-emerald-200 text-emerald-700 px-2 py-0.5 text-[10px] flex items-center gap-1 font-semibold">
                     <CheckCircle2 className="w-3 h-3 text-emerald-500" /> Attended
                   </span>
                 )}

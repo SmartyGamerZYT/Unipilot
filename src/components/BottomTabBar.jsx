@@ -48,7 +48,7 @@ export default function BottomTabBar() {
           onClick={() => setMenuOpen(false)}
         >
           <div 
-            className="absolute bottom-16 inset-x-0 bg-white border-t border-slate-200 rounded-t-3xl p-6 shadow-2xl max-h-[75vh] overflow-y-auto"
+            className="mobile-drawer absolute bottom-16 inset-x-0 bg-white border-t border-slate-200 rounded-none p-6 max-h-[75vh] overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between pb-4 border-b border-slate-100">
@@ -103,7 +103,7 @@ export default function BottomTabBar() {
       )}
 
       {/* Persistent Bottom Bar */}
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 bg-white/95 border-t border-slate-200 backdrop-blur-xl z-40 px-3 py-2 flex items-center justify-around shadow-lg">
+      <nav className="mobile-nav lg:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-40 px-3 py-2 flex items-center justify-around">
         {primaryTabs.map((tab) => {
           const Icon = tab.icon;
           return (

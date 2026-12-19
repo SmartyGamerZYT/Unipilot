@@ -12,7 +12,7 @@ export default function UserAvatar({ user, className = "w-9 h-9", textClassName 
       <img
         src={avatarUrl}
         alt={user?.name || 'Student'}
-        className={`${className} rounded-full object-cover ring-2 ring-indigo-500/30`}
+        className={`profile-avatar ${className} rounded-full object-cover ring-2 ring-indigo-500/30`}
         onError={(e) => {
           e.currentTarget.style.display = 'none';
         }}
@@ -28,7 +28,7 @@ export default function UserAvatar({ user, className = "w-9 h-9", textClassName 
 
   return (
     <div
-      className={`${className} rounded-full bg-gradient-to-tr from-indigo-600 via-indigo-600 to-sky-600 text-white font-bold flex items-center justify-center ring-2 ring-indigo-200 shadow-sm shrink-0 select-none ${textClassName}`}
+      className={`profile-avatar ${className} rounded-full bg-gradient-to-tr from-indigo-600 via-indigo-600 to-sky-600 text-white font-bold flex items-center justify-center ring-2 ring-indigo-200 shadow-sm shrink-0 select-none ${textClassName}`}
     >
       {initials || <UserIcon className="w-4 h-4" />}
     </div>
