@@ -1,6 +1,7 @@
 ﻿from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
 from backend.app.core.config import settings
 from backend.app.core.database import engine, Base
 import backend.app.models  # Import all models to ensure metadata registration
@@ -66,9 +67,16 @@ async def root():
 
 @app.get("/api/health")
 async def health_check():
+    try:
+        async with engine.connect() as conn:
+            await conn.execute(text("SELECT 1"))
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="Database connection failed") from exc
+
+    database = "postgresql" if "postgresql" in str(engine.url) else "sqlite"
     return {
         "status": "healthy",
-        "database": "sqlite+aiosqlite",
-        "auth_mode": "Local JWT with SQLite user storage"
+        "database": database,
+        "auth_mode": "Local JWT with database user storage"
     }
 

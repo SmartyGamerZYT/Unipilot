@@ -34,3 +34,4 @@ __pycache__/
 venv/
 .pytest_cache/
 *firebase-adminsdk*.json
+.neon
