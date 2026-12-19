@@ -168,7 +168,7 @@ export default function Attendance() {
                     onClick={() => setSelectedSubjectId(sub.id)}
                     className={`p-4 rounded-2xl border transition-all cursor-pointer ${
                       isSelected 
-                        ? 'bg-indigo-950/30 border-indigo-500/60 shadow-glow-primary' 
+                        ? 'attendance-course-selected bg-indigo-950/30 border-indigo-500/60 shadow-glow-primary' 
                         : 'bg-darkBg/60 border-darkBorder/80 hover:border-slate-700'
                     }`}
                   >

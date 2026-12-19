@@ -348,21 +348,21 @@ export default function CopilotChat() {
         </div>
 
         {/* Input Bar with Suggested Chips, File Attach, and Mic Voice Input */}
-        <div className="p-4 border-t border-darkBorder/80 bg-darkCard/60 space-y-3">
+        <div className="min-w-0 w-full p-4 border-t border-darkBorder/80 bg-darkCard/60 space-y-3">
           {/* Suggested prompt chips */}
-          <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
+          <div className="flex flex-wrap gap-2 pb-1">
             {chips.map((chip, idx) => (
               <button
                 key={idx}
                 onClick={() => handleUserQuery(chip)}
-                className="whitespace-nowrap px-3 py-1.5 rounded-full bg-darkBg border border-darkBorder hover:border-indigo-500/40 text-[11px] text-slate-300 hover:text-white transition-colors"
+                className="max-w-full whitespace-normal text-left px-3 py-1.5 rounded-full bg-darkBg border border-darkBorder hover:border-indigo-500/40 text-[11px] text-slate-300 hover:text-white transition-colors"
               >
                 {chip}
               </button>
             ))}
           </div>
 
-          <form onSubmit={handleFormSubmit} className="flex items-center gap-2">
+          <form onSubmit={handleFormSubmit} className="flex min-w-0 w-full items-center gap-2">
             {/* Attach file / PDF button (feeds to Notes & Doubt Solver) */}
             <button
               type="button"
@@ -392,13 +392,14 @@ export default function CopilotChat() {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Ask anything about timetable, attendance calculations, notes, or resume..."
-              className="flex-1 px-4 py-2.5 rounded-xl bg-darkBg border border-darkBorder text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition-colors"
+              className="min-w-0 flex-1 px-4 py-2.5 rounded-xl bg-darkBg border border-darkBorder text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition-colors"
             />
 
             <button
               type="submit"
               disabled={!input.trim()}
-              className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold shadow-glow-primary transition-all flex items-center gap-1.5"
+              aria-label="Send message"
+              className="shrink-0 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold shadow-glow-primary transition-all flex items-center gap-1.5"
             >
               <span>Send</span>
               <Send className="w-3.5 h-3.5" />

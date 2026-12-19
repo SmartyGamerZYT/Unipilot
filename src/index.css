@@ -69,6 +69,7 @@ header.app-topbar kbd { color:var(--muted) !important; background:var(--surface)
 [class~="bg-indigo-600"],[class~="bg-indigo-700"],[class~="bg-violet-600"],[class~="bg-purple-600"],[class~="bg-sky-600"],[class~="bg-blue-600"],[class~="bg-cyan-600"] { background-color:var(--ink) !important; color:var(--canvas) !important; }
 [class*="bg-rose-50"],[class*="bg-red-50"],[class*="bg-rose-100"],[class*="bg-red-100"],[class*="bg-rose-500/"],[class*="bg-red-500/"],[class*="bg-amber-50"],[class*="bg-amber-100"],[class*="bg-amber-500/"],[class*="bg-emerald-50"],[class*="bg-green-50"],[class*="bg-teal-50"],[class*="bg-emerald-500/"],[class*="bg-green-500/"] { background-color:var(--accent-soft) !important; }
 [class~="bg-rose-500"],[class~="bg-rose-600"],[class~="bg-red-500"],[class~="bg-red-600"],[class~="bg-emerald-400"],[class~="bg-emerald-500"],[class~="bg-emerald-600"],[class~="bg-green-500"],[class~="bg-green-600"],[class~="bg-teal-500"] { background-color:var(--accent) !important; color:var(--ink) !important; }
+[class*="bg-indigo-950/"],[class*="bg-violet-950/"] { background-color:var(--accent-soft) !important; }
 
 /* Solid accents replace every legacy multicolor gradient. */
 [class*="bg-gradient-to-"] { background-image:none !important; background-color:var(--surface) !important; }
@@ -85,16 +86,23 @@ button[class*="bg-gradient-to-"] { color:var(--canvas) !important; }
 button[class*="bg-gradient-to-"] .text-white { color:var(--canvas) !important; }
 button.quick-add { color:var(--canvas) !important; }
 button.ask-send,button.ask-launcher { color:var(--ink) !important; }
-.text-slate-700,.text-slate-600,.text-slate-500,.text-slate-400,.text-gray-700,.text-gray-600,.text-gray-500 { color:var(--muted) !important; }
+.text-slate-700,.text-slate-600,.text-slate-500,.text-slate-400,.text-slate-300,.text-gray-700,.text-gray-600,.text-gray-500 { color:var(--muted) !important; }
 [class*="text-indigo-"],[class*="text-violet-"],[class*="text-purple-"],[class*="text-fuchsia-"],[class*="text-sky-"],[class*="text-blue-"],[class*="text-cyan-"],[class*="text-emerald-"],[class*="text-green-"],[class*="text-teal-"],[class*="text-rose-"],[class*="text-red-"],[class*="text-amber-"],[class*="text-orange-"] { color:var(--ink) !important; }
 [class*="border-slate-"],[class*="border-gray-"],[class*="border-white/"],[class*="border-indigo-"],[class*="border-violet-"],[class*="border-purple-"],[class*="border-sky-"],[class*="border-blue-"] { border-color:var(--line) !important; }
 [class*="border-emerald-"],[class*="border-green-"],[class*="border-teal-"],[class*="border-rose-"],[class*="border-red-"],[class*="border-cyan-"] { border-color:var(--accent-border) !important; }
 [class*="hover:border-indigo-"],[class*="hover:border-violet-"],[class*="hover:border-sky-"] { border-color:var(--ink) !important; }
 [class*="ring-indigo-"],[class*="ring-violet-"],[class*="ring-cyan-"] { --tw-ring-color:var(--accent-soft) !important; }
+input[type="range"] { accent-color:var(--accent) !important; }
+.bg-indigo-600 .text-white,.bg-indigo-700 .text-white,.bg-violet-600 .text-white,.bg-violet-700 .text-white,.bg-sky-600 .text-white,.bg-blue-600 .text-white,.bg-cyan-600 .text-white { color:var(--canvas) !important; }
+button.bg-indigo-600,button.bg-indigo-700,button.bg-violet-600,button.bg-violet-700,button.bg-sky-600,button.bg-blue-600,button.bg-cyan-600 { background:var(--ink) !important; color:var(--canvas) !important; }
+button:disabled.bg-indigo-600,button:disabled.bg-violet-600,button:disabled.bg-sky-600 { background:var(--line-strong) !important; color:var(--canvas) !important; opacity:1 !important; }
+.scrollbar-none { scrollbar-width:none !important; }
+.scrollbar-none::-webkit-scrollbar { display:none !important; }
 
 .shape-chamfer,.shape-chamfer-sm { border-radius:12px !important; clip-path:none !important; }
 .ticket-tag { border-radius:9999px !important; text-transform:uppercase; letter-spacing:.06em; font-size:10px; font-weight:600; }
 .live-now-card { border-color:var(--accent-border) !important; border-top:2px solid var(--accent) !important; }
+.attendance-course-selected { background-color:var(--accent-soft) !important; border-color:var(--accent-border) !important; }
 .status-dot { border-radius:50% !important; }
 .dashboard-greeting { color:var(--ink) !important; }
 .dashboard-subtitle,.page-subtitle { color:var(--muted) !important; }
