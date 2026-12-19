@@ -38,10 +38,17 @@ function toClientUser(profile) {
     }
   }
 
-  const rawAvatar = profile.avatar || '';
-  const cleanAvatar = (rawAvatar.includes('default-profile') || rawAvatar.includes('photo-1534528741775-53994a69daeb'))
-    ? ''
-    : rawAvatar;
+  const isRealAvatar = (value) => typeof value === 'string' && value.length > 0
+    && !value.includes('default-profile')
+    && !value.includes('photo-1534528741775-53994a69daeb');
+  let cachedAvatar = '';
+  try {
+    const cachedUser = JSON.parse(localStorage.getItem('unipilot_local_user') || '{}');
+    const sameAccount = (!profile.id || !cachedUser.id || profile.id === cachedUser.id)
+      || (profile.email && profile.email === cachedUser.email);
+    if (sameAccount && isRealAvatar(cachedUser.avatar)) cachedAvatar = cachedUser.avatar;
+  } catch {}
+  const cleanAvatar = [profile.avatar, profileExtra.avatar, cachedAvatar].find(isRealAvatar) || '';
 
   return {
     id: profile.id,

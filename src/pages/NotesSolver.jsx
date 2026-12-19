@@ -521,6 +521,12 @@ export default function NotesSolver() {
               {/* Tab 3: AI Quiz */}
               {activeTab === 'quiz' && (
                 <div className="p-6 rounded-3xl bg-darkCard/90 border border-darkBorder/90">
+                  {quizError && currentQuiz && (
+                    <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-left text-xs text-amber-950">
+                      <span className="flex min-w-0 items-start gap-2"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />{quizError}</span>
+                      <button type="button" onClick={handleGenerateQuizAI} disabled={isLoadingQuiz} className="shrink-0 rounded-lg border border-amber-400 px-3 py-1.5 font-semibold hover:bg-amber-100 disabled:opacity-50">{isLoadingQuiz ? 'Retrying…' : 'Retry AI quiz'}</button>
+                    </div>
+                  )}
                   {!currentQuiz ? (
                     <div className="text-center py-8 space-y-4">
                       <div className="w-14 h-14 rounded-2xl bg-violet-500/20 border border-violet-500/30 flex items-center justify-center text-violet-400 mx-auto">
@@ -533,8 +539,8 @@ export default function NotesSolver() {
                         </p>
                       </div>
                       {quizError && (
-                        <div className="flex items-start gap-2 p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs text-left">
-                          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" /> {quizError}
+                        <div role="status" className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-left text-xs text-amber-950">
+                          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /> {quizError}
                         </div>
                       )}
                       <button onClick={handleGenerateQuizAI} disabled={isLoadingQuiz}

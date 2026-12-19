@@ -35,6 +35,12 @@ def _headers(api_key: str) -> Dict[str, str]:
 
 async def _post(model: str, messages: List[Dict], api_key: str,
                 max_tokens: int = 1024, temperature: float = 0.7) -> Optional[str]:
+    content, _ = await _post_with_error(model, messages, api_key, max_tokens, temperature)
+    return content
+
+
+async def _post_with_error(model: str, messages: List[Dict], api_key: str,
+                           max_tokens: int = 1024, temperature: float = 0.7):
     payload = {
         "model": model,
         "messages": messages,
@@ -53,12 +59,19 @@ async def _post(model: str, messages: List[Dict], api_key: str,
                 if isinstance(content, list):
                     content = "".join(part.get("text", "") for part in content if isinstance(part, dict))
                 if isinstance(content, str) and content.strip():
-                    return content.strip()
+                    return content.strip(), None
             else:
-                print(f">> [AI:{model}] HTTP {res.status_code}: {res.text[:200]}")
+                error_data = res.json().get("error", {}) if "application/json" in res.headers.get("content-type", "") else {}
+                message = str(error_data.get("message", "")) if isinstance(error_data, dict) else ""
+                print(f">> [AI:{model}] HTTP {res.status_code}: {message[:200]}")
+                return None, {"status": res.status_code, "message": message}
         except Exception as e:
             print(f">> [AI:{model}] Error: {type(e).__name__}: {e}")
-    return None
+    return None, None
+
+
+class OpenRouterRateLimitError(Exception):
+    """An AI request could not be completed because OpenRouter rate-limited it."""
 
 
 async def ask_ai(
@@ -551,12 +564,22 @@ async def generate_quiz(doc_title: str, subject: str, count: int = 5, content: s
     system = QUIZ_SYSTEM.format(count=count)
     prompt = f'Document: "{doc_title}"\nSubject: {subject}\nSource text:\n{content[:14000]}\n\nGenerate {count} quiz questions JSON array grounded in this source text.'
 
-    raw = await ask_ai(
-        system_prompt=system,
-        user_prompt=prompt,
-        max_tokens=1500,
-        temperature=0.5,
-    )
+    api_key = _get_key()
+    if not api_key:
+        return []
+    messages = [{"role": "system", "content": system}, {"role": "user", "content": prompt}]
+    raw = None
+    last_error = None
+    for model in FREE_MODELS:
+        raw, last_error = await _post_with_error(model, messages, api_key, max_tokens=1500, temperature=0.5)
+        if raw:
+            break
+
+    if not raw and last_error and last_error.get("status") == 429:
+        free_limit = "free-models-per-day" in last_error.get("message", "")
+        if free_limit:
+            raise OpenRouterRateLimitError("OpenRouter's free daily request limit has been reached. Wait for it to reset or add credits. A local practice quiz is shown below.")
+        raise OpenRouterRateLimitError("OpenRouter temporarily rate-limited this request. Please try again shortly. A local practice quiz is shown below.")
 
     if not raw:
         return []

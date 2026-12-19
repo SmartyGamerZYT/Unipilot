@@ -28,6 +28,7 @@ from backend.app.services.ai_service import (
     generate_quiz,
     generate_career_growth_recommendations,
     ask_ai,
+    OpenRouterRateLimitError,
 )
 from backend.app.core.config import settings
 
@@ -329,7 +330,10 @@ async def generate_notes_quiz(
     current_user: User = Depends(get_current_user),
 ):
     """AI-generated MCQ quiz from document topic for practice and assessment."""
-    questions = await generate_quiz(payload.doc_title, payload.subject, payload.count or 5, payload.content or "")
+    try:
+        questions = await generate_quiz(payload.doc_title, payload.subject, payload.count or 5, payload.content or "")
+    except OpenRouterRateLimitError as exc:
+        raise HTTPException(status_code=429, detail=str(exc)) from exc
     return {"doc_id": payload.doc_title, "questions": questions}
 
 

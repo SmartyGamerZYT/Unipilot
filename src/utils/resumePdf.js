@@ -1,5 +1,3 @@
-import defaultProfile from '../assets/default-profile.webp';
-
 const escapeHtml = (value = '') => String(value).replace(/[&<>"']/g, (char) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 }[char]));
@@ -20,7 +18,15 @@ export function printResumePdf(user = {}, activities = [], options = {}) {
   const education = [user.course, user.college, user.semester, user.gpa ? `CGPA ${user.gpa}` : ''].filter(Boolean);
   const skills = splitSkills(user.skills);
   const contact = [user.email, user.phone, user.website, user.github, user.linkedin].filter(Boolean);
-  const photoSrc = user.avatar || new URL(defaultProfile, window.location.href).href;
+  let cachedAvatar = '';
+  try {
+    const cachedUser = JSON.parse(localStorage.getItem('unipilot_local_user') || '{}');
+    const sameAccount = !user.id || !cachedUser.id || user.id === cachedUser.id || (user.email && user.email === cachedUser.email);
+    if (sameAccount) cachedAvatar = cachedUser.avatar || '';
+  } catch {}
+  const isPlaceholderAvatar = (value) => !value || value.includes('default-profile') || value.includes('photo-1534528741775-53994a69daeb');
+  const photoSrc = [user.avatar, cachedAvatar].find((value) => !isPlaceholderAvatar(value)) || '';
+  const initials = (String(user.name || 'Student').trim().split(/\s+/).filter(Boolean).map((part) => part[0]).join('').slice(0, 2) || 'ST').toUpperCase();
 
   const activitySection = (title, items) => items.length ? `
     <section class="resume-section">
@@ -49,6 +55,7 @@ export function printResumePdf(user = {}, activities = [], options = {}) {
     .resume-header { position:relative; display:flex; align-items:center; gap:22px; min-height:146px; padding:24px 28px; overflow:hidden; color:#f4f1ea; background:#1c1917; border-radius:12px; }
     .resume-header:before { position:absolute; inset:0 auto 0 0; width:7px; content:""; background:#a3e635; }
     .portrait { width:94px; height:94px; flex:none; border:3px solid #a3e635; border-radius:50%; object-fit:cover; background:#f4f1ea; }
+    .portrait-placeholder { display:flex; align-items:center; justify-content:center; width:94px; height:94px; flex:none; border:3px solid #a3e635; border-radius:50%; color:#1c1917; background:#eff6dc; font-size:24pt; font-weight:800; }
     .identity { min-width:0; }
     .identity h1 { margin:0; color:#fff; font:800 27pt/1.1 Manrope,Arial,sans-serif; letter-spacing:-.04em; }
     .identity .role { margin:5px 0 0; color:#c9e98a; font-size:11pt; font-weight:600; }
@@ -83,7 +90,7 @@ export function printResumePdf(user = {}, activities = [], options = {}) {
     @media screen { body { padding:14px; background:#f4f1ea; } }
   </style></head><body><main class="sheet">
     <header class="resume-header">
-      <img class="portrait" src="${escapeHtml(photoSrc)}" onerror="this.onerror=null;this.src='${escapeHtml(new URL(defaultProfile, window.location.href).href)}'" alt="Profile photo">
+      ${photoSrc ? `<img class="portrait" src="${escapeHtml(photoSrc)}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" alt="${escapeHtml(user.name || 'Student')} profile photo"><div class="portrait-placeholder" style="display:none">${escapeHtml(initials)}</div>` : `<div class="portrait-placeholder" aria-label="${escapeHtml(user.name || 'Student')} initials">${escapeHtml(initials)}</div>`}
       <div class="identity"><h1>${escapeHtml(user.name || 'Student')}</h1>
         ${user.targetRole ? `<p class="role">${escapeHtml(user.targetRole)}</p>` : user.course ? `<p class="role">${escapeHtml(user.course)}</p>` : ''}
         <div class="contact">${contact.length ? contact.map((item) => `<span>${escapeHtml(item)}</span>`).join('') : '<span class="empty-contact">Add contact details in Profile &amp; Settings</span>'}</div>
