@@ -1,0 +1,382 @@
+================================================================================
+UNIPILOT — AUTONOMOUS ACADEMIC & CAREER COPILOT PLATFORM
+COMPLETE ARCHITECTURAL BLUEPRINT, FEATURE SPECIFICATION & IMPLEMENTATION GUIDE
+FILE NAME: Voice.txt
+================================================================================
+
+This specification contains every design decision, component architecture, database schema,
+mathematical formula, API contract, and behavioral rule required to construct and run the
+complete UniPilot application from scratch. Any coding agent or engineering team can recreate
+the exact application using this document as the master blueprint.
+
+--------------------------------------------------------------------------------
+1. PRODUCT OVERVIEW & CORE DESIGN PHILOSOPHY
+--------------------------------------------------------------------------------
+- Product Name: UniPilot (The Autonomous Academic & Career Co-Pilot)
+- Target Audience: Engineering and university students, faculty, and academic administrators.
+- Core Value Proposition:
+  1. Eliminate exam debarment risk through deterministic, formula-backed attendance tracking.
+  2. Accelerate exam preparation with AI-powered note summaries, interactive flashcards, and quizzes.
+  3. Turn daily coursework into an automated ATS-optimized living resume (90+ ATS score).
+  4. Generate a one-click public developer portfolio hosted on a personalized vanity subdomain.
+  5. Provide role-based access control (RBAC) where faculty manage attendance records and students
+     use what-if calculators in read-only mode.
+
+- Visual Theme & UI System:
+  - Theme: Clean, modern, high-contrast light/white aesthetic.
+  - Background: Soft off-white (#f8fafc), cards and panels pure white (#ffffff), borders crisp slate (#e2e8f0).
+  - Typography: Pure black text (#000000) for all headings, body text, form inputs, labels, and table cells.
+    No faint gray or low-contrast washed-out text is permitted.
+  - No Emojis: All icons are exclusively professional vector icons from `lucide-react`. Text shortcuts
+    use clean platform text (e.g., "Ctrl K" instead of symbols).
+  - Profile Avatars: Clean circular initials badges (e.g., "KP", "SP") with vibrant gradients and bold
+    white letters. No default stock photos or hardcoded placeholders. Users may optionally upload custom photos.
+  - Responsive Grid: Mobile-first responsive layouts using Tailwind CSS breakpoints (sm, md, lg, xl).
+
+--------------------------------------------------------------------------------
+2. TECH STACK & SYSTEM ARCHITECTURE
+--------------------------------------------------------------------------------
+- Frontend:
+  - Framework: React 18+ with Vite
+  - Routing: `react-router-dom` (SPA routing with protected routes and view modes)
+  - Styling: Tailwind CSS 3.4+ with custom color tokens and Outfit / Inter typography
+  - Icons: `lucide-react`
+  - Visual Diagrams: Custom lightweight, high-performance HTML5 SVG charts (zero heavy charting dependencies)
+  - State Management: React Context API (`AppContext.jsx`) with dynamic localStorage synchronization
+
+- Backend:
+  - Framework: Python 3.10+ with FastAPI
+  - ASGI Server: Uvicorn
+  - ORM: SQLAlchemy 2.0 (AsyncSession)
+  - Database: SQLite with `aiosqlite` for local zero-config development; PostgreSQL via `asyncpg` for production
+  - Authentication: JWT (JSON Web Tokens) with passlib/bcrypt password hashing
+  - AI Engine: OpenRouter API integration with automatic fallback to high-yield local domain knowledge synthesis
+
+- Deployment:
+  - Serverless Vercel configuration via `vercel.json` routing `/api/(.*)` to Python serverless handler `backend/index.py`
+    and frontend SPA rewrites to `/index.html`.
+
+--------------------------------------------------------------------------------
+3. USER INTERFACE & NAVIGATION ARCHITECTURE
+--------------------------------------------------------------------------------
+A. Global Sidebar Navigation (`src/components/Sidebar.jsx`):
+   - Brand Header: UniPilot logo icon with Pro badge and subtitle "Autonomous Assistant".
+   - Navigation Categories:
+     1. Core Academic:
+        - Dashboard (`/dashboard`)
+        - UniPilot Copilot Chat (`/chat`) [with "AI" badge]
+        - Notes & Doubts Solver (`/notes`)
+        - Attendance Analyzer (`/attendance`)
+        - Smart Planner (`/planner`)
+        - Timetable & Tasks (`/timetable`)
+        - Core Academic Portal [external redirect]
+     2. Career & Profile:
+        - Activity Feed (`/feed`)
+        - Resume Builder (`/resume`) [with live unsynced indicator]
+        - Portfolio Website (`/portfolio`)
+     3. Preferences:
+        - Reminders & Alerts (`/reminders`)
+        - Profile & Settings (`/profile`)
+   - Bottom Profile Footer:
+     - Initials Avatar (`UserAvatar.jsx`)
+     - User's real registered name in bold black text
+     - University / College name in slate
+     - Navigation chevron linking to `/profile`
+   - Admin Switcher Banner (when admin mode is active):
+     - Displays "Viewing Student: [Name]" with an instant "Switch Student" button.
+
+B. Global Top Navigation Bar (`src/components/TopBar.jsx`):
+   - Global Copilot Input: Quick search bar with "Ask UniPilot anything..." placeholder and "Ctrl K" badge.
+   - Living Resume Sync Pill: Green badge indicating "Resume & Portfolio Synced" with last sync timestamp.
+   - Notifications Bell: Dropdown drawer showing critical academic alerts (e.g. "DBMS Attendance Below 75% Cutoff").
+   - Quick Add Button: Modal trigger to instantly log hackathons, research papers, certifications, or projects.
+
+C. User Initials Avatar Component (`src/components/UserAvatar.jsx`):
+   - Accepts user object and size props.
+   - If user has a valid custom uploaded image (data URL or external URL), renders image.
+   - If image is missing or a placeholder, extracts first letters of first and last name (e.g., "Kshitij Pawar" -> "KP").
+   - Renders a clean circle with indigo-to-sky gradient, bold white text, and subtle ring border.
+
+--------------------------------------------------------------------------------
+4. DETAILED FEATURE SPECIFICATIONS
+--------------------------------------------------------------------------------
+
+FEATURE 1: LANDING PAGE & AUTHENTICATION CONTROLLER (`src/pages/LandingPage.jsx`)
+- 4-Tab Authentication Modal:
+  1. Register Tab: Fields for Full Name, Email, Password, University/College, and Branch/Program.
+     Calls `POST /api/auth/register`, immediately logs in user with received JWT token, initializes default
+     academic records, and redirects to Dashboard.
+  2. Sign In Tab: Email and Password fields. Calls `POST /api/auth/login`, saves token to localStorage,
+     loads student profile, and redirects to Dashboard.
+  3. Quick Demo Tab: One-click bypass mode for offline demonstration without credentials.
+  4. Admin Portal Tab: Immediate access to Administrator/Faculty controls.
+
+FEATURE 2: DASHBOARD (`src/pages/Dashboard.jsx`)
+- Header: Personalized morning/afternoon greeting using the user's real registered first name (e.g. "Good morning, Kshitij").
+- Pinned Quick AI Bar: Instant input feeding directly into Copilot reasoning.
+- Today's Class Schedule Horizontal Strip:
+  - Cards row displaying scheduled lectures for the current day.
+  - Each card shows: Start/End Time, Subject Name, Room Number, Professor Name.
+  - Live status indicator: "LIVE NOW" pulsing badge on the active class, "Attended" with checkmark for past classes.
+- Visual Charts Row:
+  - Weekly Academic Velocity Diagram: Interactive bar chart tracking classroom lecture hours vs. self-study hours per day.
+  - Study Load & Completion Breakdown: Radial progress donut measuring weekly homework and assignment momentum.
+
+FEATURE 3: ATTENDANCE ANALYZER & DETERMINISTIC WHAT-IF CALCULATOR (`src/pages/Attendance.jsx`)
+- Purpose: Prevent exam debarment with formula-backed, mathematical certainty.
+- Role-Based Access Control (RBAC):
+  - Student View: View-only mode with clear notification banner. Students cannot alter recorded attendance numbers.
+  - Faculty/Admin Mode: Allows clicking "+1 Present" or "+1 Absent" per subject or batch-marking dates.
+- Subject Cards List:
+  - Displays: Subject Name, Course Code, Total Classes Held (H), Attended Classes (A), Statutory Cutoff (T = 75%).
+  - Real-time Percentage: P = (A / H) * 100.
+  - Status Indicators:
+    - Critical (Danger): P < 75% (Red badge & progress bar)
+    - Warning: 75% <= P < 80% (Amber badge & progress bar)
+    - Safe: P >= 80% (Green badge & progress bar)
+- Deterministic What-If Bunk Calculator:
+  - Interactive slider or number input allowing student to select target threshold T (default 75%).
+  - Formulas:
+    Case 1 (Currently Safe, P >= T):
+      Maximum safe consecutive classes that can be missed:
+      BunkCount = floor((A - T * H) / T)
+      Result Banner (Emerald): "You can safely miss up to X classes while remaining at or above 75%."
+    Case 2 (Currently in Debarment Danger, P < T):
+      Minimum consecutive classes that must be attended to recover:
+      AttendCount = ceil((T * H - A) / (1 - T))
+      Result Banner (Rose): "Debarment Danger: You must attend the next X consecutive classes to reach 75%."
+- Visual Charts:
+  - Attendance vs. 75% Statutory Cutoff Diagram: High-contrast bar diagram with dashed statutory threshold line.
+  - 6-Week Attendance Trajectory Trendline: Area spline curve showing week-by-week aggregate attendance trajectory.
+
+FEATURE 4: AI NOTES & DOUBT SOLVER (`src/pages/NotesSolver.jsx`)
+- Indexed Documents Sidebar:
+  - Displays uploaded lecture notes, syllabus decks, and PDFs.
+  - Drag-and-drop zone supporting PDF, DOCX, PPTX files.
+- Study Station (3 Interactive Tabs):
+  - Tab 1: AI Structured Summary
+    - "Generate with AI" button triggers structured analysis.
+    - Produces: Executive Overview paragraph, 5 bulleted Key Takeaways, and mathematical Formulas/Rules box.
+  - Tab 2: Interactive Study Flashcards
+    - "AI Generate Cards" button creates 5-6 high-yield exam Q&A flashcards.
+    - 3D Interactive Flip: Clicking any card flips it between Question (front) and Detailed Answer (back).
+    - High-contrast styling: Question on white card, Answer in highlighted emerald box.
+  - Tab 3: AI Practice Quiz
+    - 5-question multiple choice test derived from the subject matter.
+    - Instant interactive grading with visual green/red feedback per question and detailed explanations.
+    - Final score calculation and storage to dashboard velocity tracking.
+- Intelligent Fallback Engine:
+  - If external AI API is rate-limited or offline, built-in domain synthesis automatically generates
+    accurate, rich summaries, flashcards, and quizzes for Computer Science, Distributed Systems, Databases,
+    Operating Systems, Machine Learning, and Networks without ever failing.
+
+FEATURE 5: ONE-CLICK DEVELOPER PORTFOLIO GENERATOR (`src/pages/PortfolioGenerator.jsx`)
+- Vanity Domain: Automatically computes clean subdomain based on student's registered name:
+  `https://[username].unipilot.me`.
+- Simulated Browser Frame:
+  - Interactive live desktop/mobile preview of the published portfolio.
+  - Renders: Hero Bio, Social Links (GitHub, LinkedIn, Email), Featured Projects, Hackathons & Honors,
+    Verified Certifications, and Education.
+- Hierarchy Customizer:
+  - Reorder sections using up/down controls or toggle visibility.
+- Dedicated Clean PDF Export:
+  - "Export Portfolio PDF" button targets container `#portfolio-printable`.
+  - Automatically isolates portfolio markup via print stylesheets (`@media print`), suppressing sidebar,
+    top navigation bar, domain controls, and buttons.
+  - Output: Pure single/multi-page professional portfolio PDF document.
+
+FEATURE 6: LIVING ATS RESUME BUILDER (`src/pages/ResumeBuilder.jsx`)
+- Automatic Living Synchronization:
+  - Every time an activity, project, or hackathon is logged, the resume updates in real-time.
+- ATS Score Optimizer:
+  - Built-in scoring algorithm checking keyword density, action verbs, and metric quantification (target 90-95/100).
+- AI Bullet Point Rewriter:
+  - Rewrites student bullets into recruiter-ready format using strong past-tense verbs and quantified impact metrics.
+- Export as PDF:
+  - Dedicated print styling isolating `#resume-printable` for standard US Letter / A4 paper printout.
+
+FEATURE 7: SMART PLANNER & LIVING TIMETABLE (`src/pages/Planner.jsx` & `src/pages/Timetable.jsx`)
+- Weekly Timetable:
+  - Day-by-day lecture scheduler (Monday through Friday) with classroom numbers, subject codes, and professors.
+- Smart Priority Planner:
+  - Eisenhower matrix categorization: Urgent & Important, High, Medium, Low.
+  - Real-time countdown deadline badges (e.g. "Due Tomorrow at 11:59 PM").
+  - Task completion toggling.
+
+FEATURE 8: ACTIVITY FEED & ACHIEVEMENT LOGGER (`src/pages/ActivityFeed.jsx` & `src/pages/AddAchievement.jsx`)
+- Timeline of student accomplishments: Hackathon wins, research publications, internships, and open-source contributions.
+- Tagged with ATS skill tokens (e.g., "Docker", "Raft Consensus", "Go", "FastAPI").
+
+FEATURE 9: ADMIN & FACULTY PORTAL (`src/pages/AdminPanel.jsx`)
+- Student Roster Table: View all enrolled students, current attendance percentages, and GPA.
+- "View As Student" Capability: Faculty can inspect and audit any student's dashboard and living resume.
+- Attendance Overrides: Faculty have permissions to adjust attended/held counts directly.
+
+--------------------------------------------------------------------------------
+5. BACKEND API SPECIFICATION (FastAPI)
+--------------------------------------------------------------------------------
+All API routes are prefixed with `/api`.
+
+Authentication & Profile:
+- `POST /api/auth/register`
+  Request: `{ name, email, password, college, course }`
+  Response: `{ access_token, token_type: "bearer", user: { id, name, email, college, course } }`
+
+- `POST /api/auth/login`
+  Request: `{ email, password }`
+  Response: `{ access_token, token_type: "bearer", user: { id, name, email, ... } }`
+
+- `GET /api/auth/me`
+  Header: `Authorization: Bearer <token>`
+  Response: User profile object.
+
+- `PUT /api/auth/profile`
+  Request: `{ name, college, course, semester, cgpa, github, linkedin, avatar }`
+  Response: Updated user profile object.
+
+Attendance:
+- `GET /api/attendance`
+  Returns list of enrolled subject attendance records.
+- `POST /api/attendance`
+  Request: `{ name, code, attended, held, required }`
+- `PUT /api/attendance/{id}`
+  Request: `{ attended, held }`
+
+Notes & AI Solver:
+- `POST /api/copilot/notes/summarize`
+  Request: `{ doc_title: string, subject: string }`
+  Response: `{ doc_id, title, summary, key_takeaways: string[], formulas: string[] }`
+
+- `POST /api/copilot/notes/flashcards`
+  Request: `{ doc_title: string, subject: string, count: int }`
+  Response: `{ doc_id, flashcards: [{ id: int, front: string, back: string }] }`
+
+- `POST /api/copilot/notes/quiz`
+  Request: `{ doc_title: string, subject: string, count: int }`
+  Response: `{ doc_id, questions: [{ id, question, options: string[], correct: int, explanation }] }`
+
+Copilot Chat:
+- `POST /api/copilot/chat`
+  Request: `{ message: string, history: [] }`
+  Response: `{ reply: string, suggested_actions: string[] }`
+
+--------------------------------------------------------------------------------
+6. DATABASE SCHEMA (SQLAlchemy Models)
+--------------------------------------------------------------------------------
+Table: users
+  - id: Integer, Primary Key, Autoincrement
+  - email: String, Unique, Indexed
+  - hashed_password: String
+  - name: String, Non-Null
+  - college: String (default: "University Campus")
+  - course: String (default: "Computer Science & Engineering")
+  - semester: String (default: "Semester 1")
+  - cgpa: Float (default: 8.5)
+  - github: String
+  - linkedin: String
+  - avatar: Text (Base64 image or URL)
+  - role: String (default: "student")
+
+Table: attendances
+  - id: Integer, Primary Key, Autoincrement
+  - user_id: Integer, Foreign Key -> users.id
+  - name: String (e.g. "Database Management Systems")
+  - code: String (e.g. "CS 305")
+  - attended: Integer
+  - held: Integer
+  - required: Integer (default: 75)
+
+Table: activities
+  - id: Integer, Primary Key, Autoincrement
+  - user_id: Integer, Foreign Key -> users.id
+  - type: String ('project', 'hackathon', 'internship', 'course')
+  - title: String
+  - subtitle: String
+  - description: Text
+  - date: String
+  - bullets: JSON Array of Strings
+  - verified: Boolean (default: True)
+
+Table: tasks
+  - id: Integer, Primary Key, Autoincrement
+  - user_id: Integer, Foreign Key -> users.id
+  - title: String
+  - subject: String
+  - due_date: String
+  - priority: String ('Urgent', 'High', 'Medium', 'Low')
+  - completed: Boolean (default: False)
+
+--------------------------------------------------------------------------------
+7. PRINT STYLESHEET RULES FOR ISOLATED PDF EXPORTS
+--------------------------------------------------------------------------------
+```css
+@media print {
+  /* Hide all app chrome */
+  aside, header, nav, button, input, textarea, select, .no-print, [role="dialog"], .fixed {
+    display: none !important;
+  }
+
+  body, html, #root {
+    background: #ffffff !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  /* Portfolio PDF Isolation */
+  body.printing-portfolio * { visibility: hidden !important; }
+  body.printing-portfolio #portfolio-printable,
+  body.printing-portfolio #portfolio-printable * { visibility: visible !important; }
+  body.printing-portfolio #portfolio-printable {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding: 24px !important;
+    border: none !important;
+  }
+
+  /* Resume PDF Isolation */
+  body.printing-resume * { visibility: hidden !important; }
+  body.printing-resume #resume-printable,
+  body.printing-resume #resume-printable * { visibility: visible !important; }
+  body.printing-resume #resume-printable {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding: 24px !important;
+    border: none !important;
+  }
+}
+```
+
+--------------------------------------------------------------------------------
+8. HOW TO RUN & DEPLOY
+--------------------------------------------------------------------------------
+Local Execution:
+1. Backend (Terminal 1):
+   `pip install -r backend/requirements.txt`
+   `python -m uvicorn backend.app.main:app --reload --port 8000`
+2. Frontend (Terminal 2):
+   `npm install`
+   `npm run dev` (Access at http://localhost:5173)
+
+Vercel Cloud Deployment:
+- Import repository into Vercel.
+- Configure environment variables:
+  `DATABASE_URL=postgresql+asyncpg://<user>:<password>@<host>/<dbname>?ssl=require`
+  `JWT_SECRET=<32-char-random-secret>`
+  `OPENROUTER_API_KEY=<optional-ai-key>`
+- Click Deploy. Vercel automatically deploys the frontend and serverless Python API.
+================================================================================
+END OF SPECIFICATION FILE (Voice.txt)
+================================================================================
+
