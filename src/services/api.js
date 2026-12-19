@@ -121,21 +121,38 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ message, history }),
     }),
+  extractNotesText: async (file) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    const token = localStorage.getItem('unipilot_token');
+    const localWorkspace = localStorage.getItem('unipilot_local_mode');
+    const response = await fetch(`${API_BASE}/copilot/notes/extract`, {
+      method: 'POST', headers: {
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(!token && localWorkspace ? { 'X-UniPilot-Local': localWorkspace } : {}),
+      }, body: formData,
+    });
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({}));
+      throw new Error(err.detail || 'Could not read this document.');
+    }
+    return response.json();
+  },
   summarizeNotes: (docId) =>
     request(`/copilot/notes/${docId}/summarize`, {
       method: 'POST',
     }),
   getFlashcards: (docId) =>
     request(`/copilot/notes/${docId}/flashcards`),
-  summarizeNotesAI: (docTitle, subject) =>
+  summarizeNotesAI: (docTitle, subject, content = '') =>
     request('/copilot/notes/summarize', {
       method: 'POST',
-      body: JSON.stringify({ doc_title: docTitle, subject }),
+      body: JSON.stringify({ doc_title: docTitle, subject, content }),
     }),
-  getFlashcardsAI: (docTitle, subject, count = 5) =>
+  getFlashcardsAI: (docTitle, subject, count = 5, content = '') =>
     request('/copilot/notes/flashcards', {
       method: 'POST',
-      body: JSON.stringify({ doc_title: docTitle, subject, count }),
+      body: JSON.stringify({ doc_title: docTitle, subject, count, content }),
     }),
   regenerateBullet: (bullet, context = '') =>
     request('/copilot/regenerate-bullet', {
@@ -166,10 +183,10 @@ export const api = {
     }),
 
   // Quiz Generation
-  generateQuizAI: (docTitle, subject, count = 5) =>
+  generateQuizAI: (docTitle, subject, count = 5, content = '') =>
     request('/copilot/notes/quiz', {
       method: 'POST',
-      body: JSON.stringify({ doc_title: docTitle, subject, count }),
+      body: JSON.stringify({ doc_title: docTitle, subject, count, content }),
     }),
 
   // Admin
@@ -212,4 +229,8 @@ export const api = {
     liveOpportunitiesCachedAt = Date.now();
     return liveOpportunitiesCache;
   },
+  getCareerSkillGap: (payload) => request('/copilot/career/skill-gap', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  }),
 };

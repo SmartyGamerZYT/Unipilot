@@ -4,6 +4,7 @@ import { AppProvider, useApp } from './context/AppContext';
 import { ThemeProvider } from './context/ThemeContext';
 import MainLayout from './layouts/MainLayout';
 import LandingPage from './pages/LandingPage';
+import MarketingLanding from './pages/MarketingLanding';
 import Onboarding from './pages/Onboarding';
 import Dashboard from './pages/Dashboard';
 import CopilotChat from './pages/CopilotChat';
@@ -23,7 +24,7 @@ import AdminPanel from './pages/AdminPanel';
 function ProtectedRoute({ children }) {
   const { isAuthenticated } = useApp();
   if (!isAuthenticated) {
-    return <Navigate to="/" replace />;
+    return <Navigate to="/auth" replace />;
   }
   return children;
 }
@@ -32,7 +33,8 @@ function AppRoutes() {
   return (
     <Routes>
       {/* Public & Onboarding Routes */}
-      <Route path="/" element={<LandingPage />} />
+      <Route path="/" element={<MarketingLanding />} />
+      <Route path="/auth" element={<LandingPage />} />
       <Route path="/onboarding" element={<Onboarding />} />
       <Route path="/admin" element={<AdminPanel />} />
 

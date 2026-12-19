@@ -150,7 +150,8 @@ export default function ProfileSettings() {
           ))}
           {[
             ['previousStudies', 'Previous studies'], ['vision', 'Career vision / objective'],
-            ['skills', 'Skills (comma separated)'], ['website', 'Website / portfolio URL'],
+            ['skills', 'Skills (comma separated)'], ['careerInterests', 'Career interests (comma separated)'],
+            ['targetRole', 'Target role'], ['website', 'Website / portfolio URL'],
           ].map(([field, label]) => (
             <label key={field} className="block">
               <span className="mb-1 block text-xs font-semibold text-black">{label}</span>

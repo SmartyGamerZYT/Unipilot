@@ -20,6 +20,7 @@ import {
 import { api } from '../services/api';
 import { useApp } from '../context/AppContext';
 import LiveOpportunities from './LiveOpportunities';
+import SkillGapRadar from './SkillGapRadar';
 
 export default function CareerAdvisorWidget({ compact = false }) {
   const { user, activities, addActivity } = useApp();
@@ -95,6 +96,7 @@ export default function CareerAdvisorWidget({ compact = false }) {
     return (
       <div className="space-y-4">
         <LiveOpportunities />
+        <SkillGapRadar />
         <div className="rounded-2xl border border-darkBorder bg-darkCard p-5 text-sm">
           <p className="font-semibold text-black">Recommendations unavailable</p>
           <p className="mt-1 text-xs text-slate-600">{fetchError || 'Connect the recommendation API to load AI guidance.'}</p>
@@ -174,6 +176,7 @@ export default function CareerAdvisorWidget({ compact = false }) {
   return (
     <div className="space-y-4">
     <LiveOpportunities />
+    <SkillGapRadar />
     <div className="p-6 sm:p-7 rounded-3xl bg-white border border-slate-200 relative overflow-hidden space-y-6">
       {/* Background glow accent */}
       <div className="absolute top-0 right-0 w-80 h-80 bg-violet-600/10 blur-[90px] pointer-events-none rounded-full" />

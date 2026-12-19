@@ -14,6 +14,7 @@ import {
   X
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import SkillGapRadar from '../components/SkillGapRadar';
 
 export default function Timetable() {
   const { assignments, toggleAssignmentStatus, timetable, setTimetable, attendance, user } = useApp();
@@ -127,6 +128,8 @@ export default function Timetable() {
           )}
         </div>
       </div>
+
+      {activeTab === 'timetable' && <SkillGapRadar subjects={Object.values(activeTimetable || {}).flat()} />}
 
       {activeTab === 'timetable' && (
         <div className="space-y-4">

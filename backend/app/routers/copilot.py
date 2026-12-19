@@ -1,7 +1,12 @@
 from typing import List, Optional
-from pydantic import BaseModel
+import json
+import re
+import zipfile
+from io import BytesIO
+from xml.etree import ElementTree
+from pydantic import BaseModel, Field
 import httpx
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from backend.app.core.database import get_db
@@ -22,10 +27,121 @@ from backend.app.services.ai_service import (
     regenerate_bullet,
     generate_quiz,
     generate_career_growth_recommendations,
+    ask_ai,
 )
 from backend.app.core.config import settings
 
 router = APIRouter(prefix="/copilot", tags=["AI Copilot & Academic Solver"])
+
+
+@router.post("/notes/extract")
+async def extract_notes_text(file: UploadFile = File(...)):
+    """Extract syllabus text from supported documents so notes tools can use actual content."""
+    raw = await file.read(50 * 1024 * 1024 + 1)
+    if len(raw) > 50 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Files must be 50 MB or smaller.")
+    suffix = (file.filename or "").lower().rsplit(".", 1)[-1]
+    try:
+        if suffix == "txt":
+            text = raw.decode("utf-8", errors="replace")
+        elif suffix == "pdf":
+            from pypdf import PdfReader
+            text = "\n".join(page.extract_text() or "" for page in PdfReader(BytesIO(raw)).pages)
+        elif suffix in {"docx", "pptx"}:
+            with zipfile.ZipFile(BytesIO(raw)) as archive:
+                names = sorted(name for name in archive.namelist() if (name.startswith("word/document") if suffix == "docx" else name.startswith("ppt/slides/slide") and name.endswith(".xml")))
+                chunks = []
+                for name in names:
+                    root = ElementTree.fromstring(archive.read(name))
+                    chunks.extend(node.text for node in root.iter() if node.text and node.text.strip())
+                text = " ".join(chunks)
+        else:
+            raise HTTPException(status_code=415, detail="Upload PDF, DOCX, PPTX, or TXT files.")
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=422, detail="Could not extract text from this file.") from exc
+    if not text.strip():
+        raise HTTPException(status_code=422, detail="No selectable text was found. Scanned PDFs need OCR before use.")
+    return {"text": text[:50000], "truncated": len(text) > 50000}
+
+
+class SkillGapRequest(BaseModel):
+    target_role: str
+    profile: Optional[dict] = None
+    timetable_subjects: list[str] = Field(default_factory=list)
+    note_titles: list[str] = Field(default_factory=list)
+    note_evidence: list[str] = Field(default_factory=list)
+    activities: list[dict] = Field(default_factory=list)
+
+
+@router.post("/career/skill-gap")
+async def career_skill_gap(payload: SkillGapRequest):
+    """Compare student evidence with recent public job listings; OpenRouter suggests learning actions."""
+    skills_catalog = {
+        "python": r"\bpython\b", "typescript": r"\btypescript\b", "javascript": r"\bjavascript\b|\bnode\.js\b",
+        "react": r"\breact(?:\.js)?\b", "sql": r"\bsql\b|postgres(?:ql)?", "aws": r"\baws\b|amazon web services",
+        "docker": r"\bdocker\b", "kubernetes": r"\bkubernetes\b|\bk8s\b", "git": r"\bgit(?:hub|lab)?\b",
+        "java": r"\bjava\b", "go": r"\bgolang\b|\bgo language\b", "machine learning": r"machine learning|\bml\b",
+        "data engineering": r"data engineer|data pipeline|\betl\b|\bspark\b", "fastapi": r"\bfastapi\b",
+        "security": r"cyber.?security|application security|\bsiem\b", "llm / retrieval": r"\bllm\b|retrieval.?augmented|\brag\b|vector database",
+        "testing": r"automated testing|\bpytest\b|\bplaywright\b|quality assurance",
+    }
+    listing_texts = []
+    try:
+        async with httpx.AsyncClient(timeout=12.0) as client:
+            response = await client.get(
+                "https://jobicy.com/api/jobs",
+                params={"count": 100, "industry": "engineering", "geo": "apac"},
+                headers={"Accept": "application/json"},
+            )
+            response.raise_for_status()
+            data = response.json()
+            listings = data.get("jobs", [])
+            role_words = [word.lower() for word in payload.target_role.split() if len(word) > 3]
+            if role_words:
+                narrowed = [job for job in listings if any(word in (str(job.get("jobTitle", "")) + " " + str(job.get("jobDescription", ""))).lower() for word in role_words)]
+                if narrowed:
+                    listings = narrowed
+            for job in listings:
+                plain_description = re.sub(r"<[^>]+>", " ", str(job.get("jobDescription", "")))
+                listing_texts.append(f"{job.get('jobTitle', '')} {plain_description}")
+    except (httpx.HTTPError, ValueError):
+        listings = []
+
+    term_counts = {name: sum(1 for text in listing_texts if re.search(pattern, text, flags=re.I)) for name, pattern in skills_catalog.items()}
+    demand_skills = [{"skill": name, "postings": count} for name, count in sorted(term_counts.items(), key=lambda row: row[1], reverse=True) if count > 0][:10]
+    evidence = " ".join([
+        *payload.timetable_subjects,
+        *payload.note_titles,
+        *payload.note_evidence,
+        str((payload.profile or {}).get("skills", "")),
+        " ".join(str(activity.get("title", "")) + " " + str(activity.get("description", "")) for activity in payload.activities),
+    ]).lower()
+    covered_skills = [item["skill"] for item in demand_skills if re.search(skills_catalog[item["skill"]], evidence, flags=re.I)]
+    coverage = round(len(covered_skills) / len(demand_skills) * 100) if demand_skills else None
+
+    prompt = f"""Given this student's field, stated interest, target job role, curriculum subject names, and recent job-listing skill counts, suggest 3 practical learning courses. Prioritize skills that appear often in the sampled listings but are absent from the student's evidence. One should be an emerging or less commonly represented specialization only when the supplied data supports it. Never claim that few people have a skill unless the data includes labor supply. Return JSON only: {{"courses":[{{"title":"course topic","skill":"skill","reason":"why this fits their field and interests","demand_note":"evidence-based demand or clearly marked emerging signal"}}],"projects":[{{"title":"weekend project","description":"small portfolio project","skills":["skill"]}}]}}\nStudent: {json.dumps(payload.profile or {}, ensure_ascii=False)[:1800]}\nRole: {payload.target_role}\nSubjects: {json.dumps(payload.timetable_subjects[:20])}\nNotes: {json.dumps(payload.note_titles[:20])}\nListing skill counts (sample of {len(listing_texts)} recent APAC remote engineering posts from the last 7 days): {json.dumps(demand_skills)}\nAlready evidenced: {json.dumps(covered_skills)}"""
+    raw = await ask_ai("You are a practical career and learning advisor. Only infer demand from the provided listing sample. Do not invent providers, course catalogs, or labor-supply statistics. Return valid compact JSON.", prompt, max_tokens=1100, temperature=0.25)
+    suggestions = {"courses": [], "projects": []}
+    try:
+        clean = raw.strip().removeprefix("```json").removeprefix("```").removesuffix("```").strip()
+        parsed = json.loads(clean)
+        suggestions["courses"] = parsed.get("courses", [])[:3]
+        suggestions["projects"] = parsed.get("projects", [])[:3]
+    except (ValueError, TypeError):
+        pass
+    return {
+        "target_role": payload.target_role,
+        "coverage_percent": coverage,
+        "covered_skills": covered_skills,
+        "demand_skills": demand_skills,
+        "sample_size": len(listing_texts),
+        "source": "Jobicy public remote jobs API, APAC engineering listings, last 7 days",
+        "courses": suggestions["courses"],
+        "projects": suggestions["projects"],
+        "ai_configured": bool(raw),
+    }
 
 
 @router.get("/opportunities")
@@ -126,6 +242,7 @@ async def chat_with_copilot(
 class NoteSummarizeRequest(BaseModel):
     doc_title: str
     subject: str
+    content: Optional[str] = None
 
 
 @router.post("/notes/summarize", response_model=NoteSummarizeResponse)
@@ -134,7 +251,7 @@ async def summarize_notes_doc(
     current_user: User = Depends(get_current_user),
 ) -> NoteSummarizeResponse:
     """AI-powered note summarizer — generates structured summary from doc title & subject."""
-    data = await summarize_notes(payload.doc_title, payload.subject)
+    data = await summarize_notes(payload.doc_title, payload.subject, payload.content or "")
     return NoteSummarizeResponse(
         doc_id=payload.doc_title,
         title=payload.doc_title,
@@ -150,6 +267,7 @@ class FlashcardRequest(BaseModel):
     doc_title: str
     subject: str
     count: Optional[int] = 5
+    content: Optional[str] = None
 
 
 @router.post("/notes/flashcards", response_model=FlashcardResponse)
@@ -158,7 +276,7 @@ async def get_doc_flashcards(
     current_user: User = Depends(get_current_user),
 ) -> FlashcardResponse:
     """AI-powered flashcard generator — creates exam-ready Q&A cards from a topic."""
-    cards = await generate_flashcards(payload.doc_title, payload.subject, payload.count or 5)
+    cards = await generate_flashcards(payload.doc_title, payload.subject, payload.count or 5, payload.content or "")
     return FlashcardResponse(
         doc_id=payload.doc_title,
         flashcards=[FlashcardItem(**c) for c in cards],
@@ -199,6 +317,7 @@ class QuizRequest(BaseModel):
     doc_title: str
     subject: str
     count: Optional[int] = 5
+    content: Optional[str] = None
 
 class QuizResponse(BaseModel):
     doc_id: str
@@ -210,7 +329,7 @@ async def generate_notes_quiz(
     current_user: User = Depends(get_current_user),
 ):
     """AI-generated MCQ quiz from document topic for practice and assessment."""
-    questions = await generate_quiz(payload.doc_title, payload.subject, payload.count or 5)
+    questions = await generate_quiz(payload.doc_title, payload.subject, payload.count or 5, payload.content or "")
     return {"doc_id": payload.doc_title, "questions": questions}
 
 

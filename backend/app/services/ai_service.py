@@ -379,9 +379,9 @@ def _get_smart_fallback_knowledge(doc_title: str, subject: str) -> Dict[str, Any
     }
 
 
-async def summarize_notes(doc_title: str, subject: str) -> Dict[str, Any]:
+async def summarize_notes(doc_title: str, subject: str, content: str = "") -> Dict[str, Any]:
     """Generate a structured summary for a given document topic."""
-    prompt = f'Document: "{doc_title}"\nSubject: {subject}\n\nGenerate the study summary JSON.'
+    prompt = f'Document: "{doc_title}"\nSubject: {subject}\nSource text (prioritize this over title-based assumptions):\n{content[:14000]}\n\nGenerate the study summary JSON.'
 
     raw = await ask_ai(
         system_prompt=NOTES_SUMMARY_SYSTEM,
@@ -418,10 +418,10 @@ Format your output EXACTLY as a JSON array:
 Make questions specific, testable, and at exam difficulty level. No markdown outside the JSON.
 """
 
-async def generate_flashcards(doc_title: str, subject: str, count: int = 5) -> List[Dict]:
+async def generate_flashcards(doc_title: str, subject: str, count: int = 5, content: str = "") -> List[Dict]:
     """Generate flashcards for a given document topic."""
     system = FLASHCARD_SYSTEM.format(count=count)
-    prompt = f'Document: "{doc_title}"\nSubject: {subject}\n\nGenerate {count} flashcard JSON array.'
+    prompt = f'Document: "{doc_title}"\nSubject: {subject}\nSource text:\n{content[:14000]}\n\nGenerate {count} flashcard JSON array grounded in the source text.'
 
     raw = await ask_ai(
         system_prompt=system,
@@ -527,10 +527,10 @@ Format your output EXACTLY as a JSON array:
 - Return ONLY the JSON array, no markdown outside it.
 """
 
-async def generate_quiz(doc_title: str, subject: str, count: int = 5) -> List[Dict]:
+async def generate_quiz(doc_title: str, subject: str, count: int = 5, content: str = "") -> List[Dict]:
     """Generate MCQ quiz questions for a given document topic."""
     system = QUIZ_SYSTEM.format(count=count)
-    prompt = f'Document: "{doc_title}"\nSubject: {subject}\n\nGenerate {count} quiz questions JSON array.'
+    prompt = f'Document: "{doc_title}"\nSubject: {subject}\nSource text:\n{content[:14000]}\n\nGenerate {count} quiz questions JSON array grounded in this source text.'
 
     raw = await ask_ai(
         system_prompt=system,

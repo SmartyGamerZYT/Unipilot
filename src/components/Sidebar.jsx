@@ -54,11 +54,7 @@ export default function Sidebar() {
       {/* Brand Header */}
       <div className="p-5 flex items-center justify-between border-b border-slate-100">
         <NavLink to="/dashboard" className="flex items-center gap-3 group">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-sky-400 p-[1px] shadow-sm transition-transform group-hover:scale-105">
-            <div className="w-full h-full bg-white rounded-[11px] flex items-center justify-center">
-              <Compass className="w-5 h-5 text-indigo-600 animate-spin-slow" />
-            </div>
-          </div>
+          <img src="/unipilot-logo.jpg" alt="" className="h-10 w-10 rounded-full object-cover transition-transform group-hover:scale-105" />
           <div>
             <div className="flex items-center gap-1.5">
               <span className="font-extrabold text-lg text-black tracking-tight">UniPilot</span>

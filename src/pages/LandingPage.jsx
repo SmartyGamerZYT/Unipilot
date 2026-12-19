@@ -41,6 +41,8 @@ export default function LandingPage() {
     previousStudies: '',
     vision: '',
     skills: '',
+    careerInterests: '',
+    targetRole: '',
     subscriptionPlan: '1 month',
   });
   const [loginForm, setLoginForm] = useState({ email: '', password: '' });
@@ -80,6 +82,8 @@ export default function LandingPage() {
               previousStudies: profile.previousStudies,
               vision: profile.vision,
               skills: profile.skills,
+              careerInterests: profile.careerInterests,
+              targetRole: profile.targetRole,
               subscriptionPlan: profile.subscriptionPlan,
             }
           },
@@ -127,9 +131,7 @@ export default function LandingPage() {
       {/* Header */}
       <header className="auth-brand relative z-10 mx-auto flex max-w-5xl items-center justify-between py-3">
         <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-900 text-white">
-            <Compass className="h-6 w-6" />
-          </div>
+          <img src="/unipilot-logo.jpg" alt="" className="h-11 w-11 rounded-full object-cover" />
           <div>
             <p className="text-xl font-extrabold tracking-tight text-slate-900">UniPilot</p>
             <p className="text-[11px] font-medium tracking-wide text-slate-500">Autonomous Academic Copilot & Career Accelerator</p>
@@ -309,6 +311,14 @@ export default function LandingPage() {
                 <label className="sm:col-span-2">
                   <span className="mb-1 block text-xs font-semibold text-slate-700">Career vision</span>
                   <input value={profile.vision} onChange={(e) => setProfile({ ...profile, vision: e.target.value })} placeholder="What kind of work do you want to do?" className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs" />
+                </label>
+                <label>
+                  <span className="mb-1 block text-xs font-semibold text-slate-700">Career interests</span>
+                  <input value={profile.careerInterests} onChange={(e) => setProfile({ ...profile, careerInterests: e.target.value })} placeholder="AI, backend, product design" className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs" />
+                </label>
+                <label>
+                  <span className="mb-1 block text-xs font-semibold text-slate-700">Target role</span>
+                  <input value={profile.targetRole} onChange={(e) => setProfile({ ...profile, targetRole: e.target.value })} placeholder="e.g. ML Engineer intern" className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs" />
                 </label>
               </div>
 

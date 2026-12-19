@@ -112,6 +112,7 @@ export default function NotesSolver() {
   const [activeTab, setActiveTab] = useState('summary');
   const [selectedDocId, setSelectedDocId] = useState(null);
   const [isUploading, setIsUploading] = useState(false);
+  const [uploadSubject, setUploadSubject] = useState('');
   const fileInputRef = React.useRef(null);
 
   const [docs, setDocs] = useState(() => {
@@ -137,6 +138,7 @@ export default function NotesSolver() {
   const [selectedAnswer, setSelectedAnswer] = useState(null);
   const [quizScore, setQuizScore] = useState(0);
   const [quizFinished, setQuizFinished] = useState(false);
+  const [quizAttempts, setQuizAttempts] = useState([]);
 
   const activeDoc = docs.find(d => d.id === selectedDocId) || docs[0] || {
     id: 'placeholder', title: 'No document selected', subject: 'Upload a document to start', status: 'Ready'
@@ -151,6 +153,12 @@ export default function NotesSolver() {
   const handleAnswerClick = (optIdx) => {
     if (selectedAnswer !== null) return;
     setSelectedAnswer(optIdx);
+    const question = currentQuiz?.[quizIndex];
+    if (question) setQuizAttempts((prev) => [...prev, {
+      question: question.question, selected: question.options?.[optIdx],
+      answer: question.options?.[question.correct], correct: optIdx === question.correct,
+      explanation: question.explanation || '', docTitle: activeDoc.title, subject: activeDoc.subject,
+    }]);
     if (currentQuiz && optIdx === currentQuiz[quizIndex].correct) {
       setQuizScore(prev => prev + 1);
     }
@@ -171,6 +179,7 @@ export default function NotesSolver() {
         score: quizScore + (selectedAnswer === currentQuiz[quizIndex].correct ? 1 : 0),
         total: currentQuiz.length,
         percentage: Math.round(((quizScore + (selectedAnswer === currentQuiz[quizIndex].correct ? 1 : 0)) / currentQuiz.length) * 100),
+        missedQuestions: [...quizAttempts, ...(selectedAnswer !== currentQuiz[quizIndex].correct ? [{ question: currentQuiz[quizIndex].question, selected: currentQuiz[quizIndex].options?.[selectedAnswer], answer: currentQuiz[quizIndex].options?.[currentQuiz[quizIndex].correct], correct: false, explanation: currentQuiz[quizIndex].explanation || '', docTitle: activeDoc.title, subject: activeDoc.subject }] : [])].filter((attempt) => !attempt.correct),
         completedAt: new Date().toLocaleString(),
         timestamp: Date.now()
       };
@@ -183,17 +192,21 @@ export default function NotesSolver() {
     setSelectedAnswer(null);
     setQuizScore(0);
     setQuizFinished(false);
+    setQuizAttempts([]);
   };
 
-  const handleFileUpload = (files) => {
+  const handleFileUpload = async (files) => {
     if (!files || files.length === 0) return;
     const file = files[0];
     setIsUploading(true);
-    setTimeout(() => {
+    try {
+      const extracted = await api.extractNotesText(file);
       const newDoc = {
         id: `doc-${Date.now()}`,
         title: file.name.replace(/\.[^/.]+$/, ''),
-        subject: 'Uploaded Document',
+        subject: uploadSubject.trim() || 'Uploaded Document',
+        syllabusText: extracted.text || '',
+        textTruncated: !!extracted.truncated,
         size: file.size < 1024 * 1024
           ? `${(file.size / 1024).toFixed(1)} KB`
           : `${(file.size / (1024 * 1024)).toFixed(1)} MB`,
@@ -205,15 +218,16 @@ export default function NotesSolver() {
         return updated;
       });
       setSelectedDocId(newDoc.id);
-      setIsUploading(false);
-    }, 800);
+    } catch (error) {
+      setSummaryError(error.message || 'Could not read this document.');
+    } finally { setIsUploading(false); }
   };
 
   const handleGenerateSummaryAI = async () => {
     setIsLoadingSummary(true);
     setSummaryError('');
     try {
-      const res = await api.summarizeNotesAI(activeDoc.title, activeDoc.subject);
+      const res = await api.summarizeNotesAI(activeDoc.title, activeDoc.subject, activeDoc.syllabusText || '');
       if (res && res.summary && res.summary.length > 20) {
         setDocSummaries(prev => ({
           ...prev,
@@ -244,11 +258,12 @@ export default function NotesSolver() {
   const handleGenerateCardsAI = async () => {
     setIsLoadingCards(true);
     try {
-      const res = await api.getFlashcardsAI(activeDoc.title, activeDoc.subject, 6);
+      const res = await api.getFlashcardsAI(activeDoc.title, activeDoc.subject, 6, activeDoc.syllabusText || '');
       const valid = (res?.flashcards || []).filter(c => c.front && c.back && !c.back.includes('failed'));
       if (valid.length > 0) {
         const cards = valid.map((c, i) => ({ id: i + 1, front: c.front, back: c.back }));
         setDocCards(prev => ({ ...prev, [selectedDocId || activeDoc.id]: cards }));
+        try { localStorage.setItem('unipilot_notes_flashcards', JSON.stringify({ docTitle: activeDoc.title, subject: activeDoc.subject, cards })); } catch {}
         return;
       }
       throw new Error('Local fallback');
@@ -265,7 +280,7 @@ export default function NotesSolver() {
     setQuizError('');
     resetQuiz();
     try {
-      const res = await api.generateQuizAI(activeDoc.title, activeDoc.subject, 5);
+      const res = await api.generateQuizAI(activeDoc.title, activeDoc.subject, 5, activeDoc.syllabusText || '');
       const questions = (res?.questions || []).filter(q => q.question && q.options?.length);
       if (questions.length > 0) {
         setDocQuizzes(prev => ({ ...prev, [selectedDocId || activeDoc.id]: questions }));
@@ -296,8 +311,9 @@ export default function NotesSolver() {
         </div>
 
         <input type="file" ref={fileInputRef} className="hidden"
-          accept=".pdf,.docx,.pptx,.doc,.ppt,.txt"
+          accept=".pdf,.docx,.pptx,.txt"
           onChange={(e) => handleFileUpload(e.target.files)} />
+        <input value={uploadSubject} onChange={(e) => setUploadSubject(e.target.value)} placeholder="Course / subject (optional)" className="w-44 rounded-xl border border-darkBorder bg-white px-3 py-2 text-xs" aria-label="Course or subject for uploaded notes" />
         <button onClick={triggerFileInput} disabled={isUploading}
           className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-semibold text-xs shadow-glow-primary transition-all self-start sm:self-auto">
           <UploadCloud className="w-4 h-4" />

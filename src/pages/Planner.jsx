@@ -1,4 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useApp } from '../context/AppContext';
+import { useNavigate } from 'react-router-dom';
 import { 
   Calendar as CalendarIcon, 
   List, 
@@ -14,9 +16,15 @@ import {
 import { StudyDistributionChart } from '../components/VisualCharts';
 
 export default function Planner() {
+  const { quizResults } = useApp();
+  const navigate = useNavigate();
   const [viewMode, setViewMode] = useState('calendar'); // 'calendar' | 'list'
   const [calendarSpan, setCalendarSpan] = useState('week'); // 'week' | 'month'
   const [isGenerating, setIsGenerating] = useState(false);
+  const [panicMode, setPanicMode] = useState(false);
+  const [examSubject, setExamSubject] = useState('');
+  const [hoursToExam, setHoursToExam] = useState(48);
+  const [panicMessage, setPanicMessage] = useState('');
 
   const [studyPlan, setStudyPlan] = useState([
     {
@@ -86,6 +94,76 @@ export default function Planner() {
       reason: 'Resume sync milestone'
     }
   ]);
+
+  useEffect(() => {
+    try {
+      const savedPlan = JSON.parse(localStorage.getItem('unipilot_study_plan') || 'null');
+      const projects = JSON.parse(localStorage.getItem('unipilot_gap_projects') || '[]');
+      if (savedPlan) setStudyPlan([...savedPlan, ...projects.filter((project) => !savedPlan.some((item) => item.id === project.id))]);
+      else if (projects.length) setStudyPlan((prev) => [...prev, ...projects.filter((project) => !prev.some((item) => item.id === project.id))]);
+    } catch {}
+    const syncProjects = () => {
+      try {
+        const projects = JSON.parse(localStorage.getItem('unipilot_gap_projects') || '[]');
+        setStudyPlan((prev) => [...prev, ...projects.filter((project) => !prev.some((item) => item.id === project.id))]);
+      } catch {}
+    };
+    window.addEventListener('unipilot-planner-updated', syncProjects);
+    return () => window.removeEventListener('unipilot-planner-updated', syncProjects);
+  }, []);
+
+  useEffect(() => {
+    if (!panicMode) try { localStorage.setItem('unipilot_study_plan', JSON.stringify(studyPlan)); } catch {}
+  }, [studyPlan, panicMode]);
+
+  const activatePanicMode = () => {
+    let docs = [];
+    let savedCards = null;
+    try {
+      docs = JSON.parse(localStorage.getItem('unipilot_notes_docs') || '[]');
+      savedCards = JSON.parse(localStorage.getItem('unipilot_notes_flashcards') || 'null');
+    } catch {}
+    const subject = examSubject.trim() || docs[0]?.subject || '';
+    try { localStorage.setItem('unipilot_pre_panic_plan', JSON.stringify(studyPlan)); } catch {}
+    setExamSubject(subject);
+    const matchingDocs = docs.filter((doc) => doc.syllabusText && (!subject || `${doc.subject} ${doc.title}`.toLowerCase().includes(subject.toLowerCase())));
+    const cardsMatch = Array.isArray(savedCards) || (savedCards?.cards?.length && (!subject || `${savedCards.subject} ${savedCards.docTitle}`.toLowerCase().includes(subject.toLowerCase())));
+    const cards = Array.isArray(savedCards) ? savedCards : (cardsMatch ? savedCards.cards : []);
+    const missed = quizResults.flatMap((result) => result.missedQuestions || []).filter((item) => !subject || `${item.subject} ${item.docTitle}`.toLowerCase().includes(subject.toLowerCase()));
+    if (!matchingDocs.length && !missed.length) {
+      setPanicMessage('Add a syllabus in Notes or finish a quiz first. Panic Mode needs your course material and missed questions to make a focused plan.');
+      setPanicMode(false);
+      return;
+    }
+    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const topic = matchingDocs[0]?.title || subject || 'Exam review';
+    const focusBlocks = [];
+    if (cards.length) focusBlocks.push({ title: `High-yield flashcards: ${topic}`, reason: `${Math.min(cards.length, 12)} saved cards from your notes`, type: 'Flashcards' });
+    if (missed.length) focusBlocks.push({ title: `Weak-spot drill: ${missed.slice(0, 2).map((item) => item.question).join(' · ')}`, reason: `${missed.length} missed quiz question${missed.length === 1 ? '' : 's'} to revisit`, type: 'Study Block' });
+    else focusBlocks.push({ title: `80/20 syllabus review: ${topic}`, reason: 'Review extracted syllabus headings and test recall', type: 'Study Block' });
+    if (focusBlocks.length < 3 && matchingDocs[0]?.syllabusText) {
+      const sections = matchingDocs[0].syllabusText.split(/[\n.!?]/).map((line) => line.trim()).filter((line) => line.length > 15).slice(0, 2);
+      if (sections.length) focusBlocks.push({ title: `Rapid recall: ${sections[0].slice(0, 90)}`, reason: 'High-yield material pulled from your uploaded syllabus', type: 'Study Block' });
+    }
+    const count = Math.max(1, Math.min(3, focusBlocks.length));
+    const blocks = focusBlocks.slice(0, count).map((block, index) => ({
+      id: `panic-${Date.now()}-${index}`, ...block, subject: subject || topic,
+      date: `${['Today', 'Tomorrow', 'Day 2'][index]}, ${index === 0 ? 'Now' : `${Math.max(1, Math.round(hoursToExam / 3))}h sprint`}`,
+      day: days[(new Date().getDay() + 6 + index) % 7], priority: 'Urgent', completed: false,
+    }));
+    setStudyPlan(blocks);
+    setPanicMode(true);
+    setPanicMessage(`Plan narrowed to ${blocks.length} high-yield sessions for ${hoursToExam} hours. Unrelated tasks are temporarily hidden; your saved plan remains available after you leave Panic Mode.`);
+  };
+
+  const exitPanicMode = () => {
+    setPanicMode(false);
+    try {
+      const saved = JSON.parse(localStorage.getItem('unipilot_pre_panic_plan') || 'null');
+      if (saved) setStudyPlan(saved);
+    } catch {}
+    setPanicMessage('Panic Mode ended. Restored your saved planner.');
+  };
 
   const toggleTask = (id) => {
     setStudyPlan(prev => prev.map(p => p.id === id ? { ...p, completed: !p.completed } : p));
@@ -161,6 +239,15 @@ export default function Planner() {
           </button>
         </div>
       </div>
+
+      <section className="rounded-2xl border border-lime-700/20 bg-lime-50 p-4 sm:p-5 space-y-3" aria-labelledby="panic-mode-title">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div><h2 id="panic-mode-title" className="text-sm font-bold text-black">48-hour Exam Panic Mode</h2><p className="mt-1 text-xs text-slate-600">Build a short sprint from your uploaded syllabus, flashcards, and quiz misses.</p></div>
+          {panicMode ? <button onClick={exitPanicMode} className="rounded-lg border border-darkBorder bg-white px-3 py-2 text-xs font-semibold text-black">Restore saved plan</button> : <button onClick={activatePanicMode} className="rounded-lg bg-ink px-3 py-2 text-xs font-semibold text-white hover:bg-ink/90 transition-colors">Build exam sprint</button>}
+        </div>
+        {!panicMode && <div className="flex flex-wrap gap-2"><input value={examSubject} onChange={(event) => setExamSubject(event.target.value)} placeholder="Course or subject" aria-label="Exam subject" className="min-w-40 rounded-lg border border-darkBorder bg-white px-3 py-2 text-xs"/><label className="flex items-center gap-2 rounded-lg border border-darkBorder bg-white px-3 py-2 text-xs text-slate-700">Hours to exam<input type="number" min="1" max="48" value={hoursToExam} onChange={(event) => setHoursToExam(Math.max(1, Math.min(48, Number(event.target.value) || 48)))} className="w-12 bg-transparent text-right font-semibold text-black"/></label><button type="button" onClick={() => navigate('/notes')} className="rounded-lg px-3 py-2 text-xs font-semibold text-emerald-900 underline">Open Notes</button></div>}
+        {panicMessage && <p role="status" className="text-xs text-slate-700">{panicMessage}</p>}
+      </section>
 
       {/* Visual Diagram: Study Focus & Task Completion Distribution */}
       <StudyDistributionChart studyPlan={studyPlan} />
