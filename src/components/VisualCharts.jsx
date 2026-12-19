@@ -56,9 +56,6 @@ export function AttendanceThresholdChart({ attendance, selectedSubjectId, onSele
           <div>
             <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
               <span>Attendance vs. 75% Cutoff Diagram</span>
-              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300">
-                Live Data
-              </span>
             </h3>
             <p className="text-xs text-slate-600">
               Visual benchmark against university 75% exam clearance cutoff

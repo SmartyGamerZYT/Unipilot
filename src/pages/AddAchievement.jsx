@@ -185,12 +185,12 @@ export default function AddAchievement() {
                 onClick={() => setSelectedType(t.id)}
                 className={`p-3 rounded-2xl border text-left flex flex-col justify-between transition-all ${
                   isSelected
-                    ? 'bg-indigo-50 border-indigo-500 shadow-sm'
+                    ? 'bg-lime-100 border-lime-600 shadow-sm'
                     : 'bg-darkCard/70 border-darkBorder/80 hover:border-slate-700'
                 }`}
               >
-                <div className={`p-2 rounded-xl w-fit mb-2 ${isSelected ? 'bg-indigo-600 text-white' : 'bg-darkBg text-slate-400'}`}>
-                  <Icon className="w-4 h-4" />
+                <div className={`p-2 rounded-xl w-fit mb-2 ${isSelected ? 'bg-lime-500 text-black' : 'bg-darkBg text-slate-600'}`}>
+                  <Icon className="w-4 h-4 text-current" />
                 </div>
                 <div>
                   <h4 className="text-xs font-bold text-black">{t.label}</h4>

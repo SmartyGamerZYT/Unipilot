@@ -43,17 +43,22 @@ export default function CareerAdvisorWidget({ compact = false }) {
     setLoading(true);
     try {
       const res = await api.getCareerRecommendations(user, activities);
-      if (res && res.readiness_score > 0) {
+      const hasRecommendations = ['recommended_projects', 'recommended_courses', 'recommended_internships', 'recommended_hackathons']
+        .some((key) => Array.isArray(res?.[key]) && res[key].length > 0);
+      if (res && (hasRecommendations || Number(res.readiness_score) > 0)) {
         setAdvice(res);
         setFetchError('');
         try {
           localStorage.setItem('unipilot_career_advice_v2', JSON.stringify(res));
         } catch (e) {}
+      } else {
+        setAdvice(null);
+        setFetchError(res?.career_roadmap_summary || 'The recommendation service returned no guidance. Check the backend OpenRouter key and try again.');
       }
     } catch (err) {
       console.warn('Career recommendation API is unavailable:', err);
       setAdvice(null);
-      setFetchError('Recommendations are unavailable right now. Check the API configuration and try again.');
+      setFetchError(err?.message || 'Recommendations are unavailable right now. Check the backend and try again.');
     } finally {
       setLoading(false);
     }
@@ -84,6 +89,7 @@ export default function CareerAdvisorWidget({ compact = false }) {
     return (
       <div className="space-y-4">
         <LiveOpportunities />
+        <SkillGapRadar />
         <div className="rounded-2xl border border-darkBorder bg-darkCard p-5 text-center space-y-3">
           <RefreshCw className="w-6 h-6 animate-spin text-lime-700 mx-auto" />
           <p className="text-sm font-semibold text-black">Loading recommendations…</p>

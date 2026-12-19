@@ -740,5 +740,5 @@ async def generate_career_growth_recommendations(profile: dict, activities: list
         "recommended_projects": [],
         "recommended_courses": [],
         "recommended_hackathons": [],
-        "career_roadmap_summary": "Career recommendations are unavailable until the AI service is configured."
+        "career_roadmap_summary": "AI recommendations could not be generated. Check the backend OpenRouter key, model access, and request limits, then retry."
     }
