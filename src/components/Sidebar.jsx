@@ -73,7 +73,7 @@ export default function Sidebar() {
         ))}
         {/* External Core Academic Portal */}
         <a
-          href="https://qxff58p4-5005.inc1.devtunnels.ms/"
+          href="https://0f8p8tct-5005.inc1.devtunnels.ms/"
           target="_blank"
           rel="noopener noreferrer"
           className="group flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition-all duration-200 text-slate-700 hover:text-black hover:bg-slate-100"

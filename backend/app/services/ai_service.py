@@ -623,75 +623,7 @@ async def generate_quiz(doc_title: str, subject: str, count: int = 5, content: s
 
 
 CAREER_GROWTH_SYSTEM = """\
-You are an Elite Silicon Valley Tech Recruiter and Academic Career Coach.
-Given an engineering student's profile, GPA, course, and their list of currently logged activities (internships, projects, hackathons, courses), analyze their Resume & Portfolio gaps.
-Return ONLY a valid JSON object matching this structure:
-{
-  "readiness_score": 75,
-  "profile_tier": "Competitive Undergrad",
-  "strengths": ["Solid algorithmic foundations", "Hands-on academic projects"],
-  "top_missing_skills": ["Production Cloud CI/CD", "Distributed Caching (Redis/Kafka)", "Container Orchestration"],
-  "recommended_internships": [
-    {
-      "role": "Cloud Infrastructure & Backend Engineering Intern",
-      "target_companies": "Series A-C Tech Startups, High-Frequency Trading, Cloud Hyperscalers",
-      "impact": "Bridges the gap between classroom theory and multi-tenant production systems.",
-      "skills_to_highlight": ["Go/Rust or Python FastAPI", "Docker", "PostgreSQL tuning"]
-    },
-    {
-      "role": "Applied AI / Machine Learning Systems Intern",
-      "target_companies": "AI Research Labs, Enterprise GenAI Startups",
-      "impact": "Validates your machine learning coursework with real-world model deployment and evaluation.",
-      "skills_to_highlight": ["PyTorch", "vLLM", "Vector Databases", "Prompt Engineering"]
-    }
-  ],
-  "recommended_projects": [
-    {
-      "title": "High-Throughput Distributed Cache with Consistent Hashing",
-      "category": "Systems & Cloud",
-      "tech_stack": "Go or Rust, gRPC, Docker, Prometheus",
-      "why_valuable": "Demonstrates deep understanding of network partitioning, replication, and telemetry.",
-      "estimated_hours": 30,
-      "difficulty": "Advanced"
-    },
-    {
-      "title": "RAG-Powered Code Search Engine over Large Repositories",
-      "category": "GenAI & IR",
-      "tech_stack": "Python, Qdrant/Milvus, Tree-sitter, FastAPI, React",
-      "why_valuable": "Shows recruiters you can architect modern semantic search pipelines beyond toy prototypes.",
-      "estimated_hours": 25,
-      "difficulty": "Intermediate"
-    }
-  ],
-  "recommended_courses": [
-    {
-      "title": "AWS Certified Solutions Architect – Associate (SAA-C03)",
-      "platform": "AWS Skill Builder / Coursera",
-      "focus": "Cloud Architecture, High-Availability Systems, Security",
-      "duration": "4 weeks"
-    },
-    {
-      "title": "Distributed Systems Engineering (MIT 6.824 / Stanford CS244B)",
-      "platform": "OpenCourseWare / YouTube",
-      "focus": "Raft, Paxos, MapReduce, Spanner",
-      "duration": "6 weeks"
-    }
-  ],
-  "recommended_hackathons": [
-    {
-      "name": "ETHIndia / ETHGlobal Web3 & Infra Hackathon",
-      "focus": "Decentralized compute, smart contracts, zero-knowledge proofs",
-      "timeline": "Next Quarter"
-    },
-    {
-      "name": "Smart India Hackathon (SIH) – Software Edition",
-      "focus": "National scale citizen-facing infrastructure and analytics",
-      "timeline": "Annual"
-    }
-  ],
-  "career_roadmap_summary": "Your portfolio shows strong core fundamentals. Adding one production distributed project and a targeted backend internship will push your resume into the top 5% of applicants."
-}
-No explanation, no markdown outside the JSON block.
+You are a practical career coach for engineering students. Use only the supplied profile and activity data. Do not invent employers, current events, credentials, or hiring statistics. Return one compact valid JSON object, no markdown, with these keys: readiness_score (integer 0-100, be conservative), profile_tier, strengths (up to 3 short strings), top_missing_skills (up to 3), recommended_internships (one object with role, target_companies, impact, skills_to_highlight), recommended_projects (one object with title, category, tech_stack, why_valuable, estimated_hours, difficulty), recommended_courses (one object with title, platform, focus, duration), recommended_hackathons (empty array unless a real event is supplied), career_roadmap_summary (one concise sentence). Keep every string under 18 words.
 """
 
 async def generate_career_growth_recommendations(profile: dict, activities: list) -> dict:
@@ -712,33 +644,81 @@ async def generate_career_growth_recommendations(profile: dict, activities: list
         f"CGPA: {profile.get('gpa', '8.0')}\n"
         f"Current Stats: {internships_count} Internships, {projects_count} Projects, {hackathons_count} Hackathons, {courses_count} Courses\n"
         f"Logged Activities: {activity_summary}\n\n"
-        f"Generate complete career growth recommendation JSON."
+        f"Return concise personalized recommendations. Keep the response under 900 tokens."
     )
 
     raw = await ask_ai(
         system_prompt=CAREER_GROWTH_SYSTEM,
         user_prompt=user_prompt,
-        max_tokens=1800,
-        temperature=0.6,
+        max_tokens=1200,
+        temperature=0.3,
     )
 
     try:
-        clean = raw.strip().removeprefix("```json").removeprefix("```").removesuffix("```").strip()
-        data = json.loads(clean)
-        if "readiness_score" in data and "recommended_projects" in data:
+        clean = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw.strip(), flags=re.IGNORECASE)
+        object_start = clean.find("{")
+        if object_start >= 0:
+            clean = json.JSONDecoder().raw_decode(clean[object_start:])[0]
+        data = json.loads(clean) if isinstance(clean, str) else clean
+        if isinstance(data, dict) and "readiness_score" in data and "recommended_projects" in data:
+            data["ai_configured"] = True
             return data
     except Exception as e:
         print(f"[ai_service] Failed to parse career growth AI output: {e}")
 
-    # Do not present invented courses, events, or employers as current data.
+    # Keep career guidance useful during provider outages without presenting
+    # these profile-based starter ideas as live market or AI recommendations.
+    role = str(profile.get("targetRole") or profile.get("careerInterests") or profile.get("course") or "software engineering")
+    role_lower = role.lower()
+    if any(term in role_lower for term in ("machine learning", "ml engineer", "ai engineer", "data scientist")):
+        focus_skills = ["Python", "SQL", "model evaluation", "ML deployment"]
+        project_title = "Train and deploy a small prediction API"
+    elif any(term in role_lower for term in ("frontend", "full-stack", "full stack", "web developer")):
+        focus_skills = ["JavaScript", "React", "SQL", "API testing"]
+        project_title = "Build and deploy a full-stack course planner"
+    else:
+        focus_skills = ["Python", "SQL", "Git", "REST APIs"]
+        project_title = "Build and deploy a course assignment tracker"
+
+    strengths = []
+    if projects_count:
+        strengths.append(f"{projects_count} project{'s' if projects_count != 1 else ''} recorded")
+    if courses_count:
+        strengths.append(f"{courses_count} course{'s' if courses_count != 1 else ''} recorded")
+    if internships_count:
+        strengths.append(f"{internships_count} internship{'s' if internships_count != 1 else ''} recorded")
+    if hackathons_count:
+        strengths.append(f"{hackathons_count} hackathon{'s' if hackathons_count != 1 else ''} recorded")
+    if not strengths:
+        strengths.append(str(profile.get("course") or "Academic profile added"))
+    readiness = min(65, 15 + min(projects_count, 3) * 10 + min(internships_count, 2) * 12 + min(courses_count, 3) * 4 + min(hackathons_count, 2) * 5)
     return {
-        "readiness_score": 0,
-        "profile_tier": "Unavailable",
-        "strengths": [],
-        "top_missing_skills": [],
-        "recommended_internships": [],
-        "recommended_projects": [],
-        "recommended_courses": [],
+        "readiness_score": readiness,
+        "profile_tier": "Building experience",
+        "strengths": strengths[:3],
+        "top_missing_skills": focus_skills[:3],
+        "recommended_internships": [{
+            "role": "Software Engineering Intern",
+            "target_companies": "Search entry-level roles in your region",
+            "impact": "Apply coursework through a mentored software project.",
+            "skills_to_highlight": focus_skills[:3],
+        }],
+        "recommended_projects": [{
+            "title": project_title,
+            "category": "Portfolio project",
+            "tech_stack": ", ".join(focus_skills[:3]),
+            "why_valuable": "Demonstrates implementation, testing, and a deployed result.",
+            "estimated_hours": 16,
+            "difficulty": "Intermediate",
+        }],
+        "recommended_courses": [{
+            "title": f"Practical {focus_skills[0]} and {focus_skills[1]}",
+            "platform": "Self-paced",
+            "focus": ", ".join(focus_skills[:3]),
+            "duration": "3–4 weeks",
+        }],
         "recommended_hackathons": [],
-        "career_roadmap_summary": "AI recommendations could not be generated. Check the backend OpenRouter key, model access, and request limits, then retry."
+        "ai_configured": False,
+        "recommended_hackathons": [],
+        "career_roadmap_summary": "AI is temporarily unavailable. Build one deployed project and document its results on your profile."
     }

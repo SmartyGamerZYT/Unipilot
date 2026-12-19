@@ -195,7 +195,7 @@ export default function CareerAdvisorWidget({ compact = false }) {
           <div>
             <div className="flex items-center gap-2">
               <h2 className="text-lg sm:text-xl font-extrabold text-black tracking-tight">
-                AI Career GPS & Portfolio Gap Advisor
+                {data.ai_configured === false ? 'Career Recommendations' : 'AI Career GPS & Portfolio Gap Advisor'}
               </h2>
             </div>
           </div>
@@ -225,11 +225,13 @@ export default function CareerAdvisorWidget({ compact = false }) {
         </div>
       </div>
 
+      {data.ai_configured === false && <p role="status" className="relative z-10 -mt-3 text-[11px] text-slate-600">AI is offline · Showing profile-based suggestions</p>}
+
       {/* Top Missing Skills & AI Summary Pill */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-4 relative z-10">
         <div className="md:col-span-8 p-4 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-2">
           <span className="text-[10px] font-bold uppercase tracking-wider text-violet-400 flex items-center gap-1">
-            <Target className="w-3 h-3" /> AI Strategic Diagnosis
+            <Target className="w-3 h-3" /> {data.ai_configured === false ? 'Career Summary' : 'AI Strategic Diagnosis'}
           </span>
           <p className="text-xs text-slate-800 leading-relaxed font-medium">
             {data.career_roadmap_summary}
