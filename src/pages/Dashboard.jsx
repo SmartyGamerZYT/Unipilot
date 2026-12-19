@@ -78,6 +78,19 @@ export default function Dashboard() {
     { id: 4, name: 'Computer Networks', time: '03:15 - 04:30 PM', room: 'Lab 2A', prof: 'Dr. Tanenbaum', status: 'upcoming' },
   ];
 
+  const attendanceTotals = activeAttendance.reduce((totals, subject) => ({
+    attended: totals.attended + (Number(subject.attended) || 0),
+    held: totals.held + (Number(subject.held) || 0),
+  }), { attended: 0, held: 0 });
+  const overallAttendance = attendanceTotals.held
+    ? Math.round((attendanceTotals.attended / attendanceTotals.held) * 100)
+    : 0;
+  const openTaskCount = assignments.filter((item) => item.status !== 'Submitted').length;
+  const alertSubjects = activeAttendance.filter((subject) => {
+    const pct = subject.held ? (subject.attended / subject.held) * 100 : 0;
+    return pct < subject.required;
+  });
+
   return (
     <div className="space-y-8 animate-in fade-in duration-300">
       {/* Admin Superview Mode Sticky Header */}
@@ -149,10 +162,37 @@ export default function Dashboard() {
             className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold shadow-glow-primary transition-all"
           >
             <Plus className="w-4 h-4" />
-            <span>+ Quick Add</span>
+            <span>Quick Add</span>
           </button>
         </div>
       </div>
+
+      <section className="grid grid-cols-1 sm:grid-cols-3 gap-4" aria-label="Academic summary">
+        <div className="p-5 rounded-2xl bg-darkCard border border-darkBorder">
+          <div className="flex items-center justify-between text-sm text-slate-400">
+            <span>Overall attendance</span>
+            <CheckCircle2 className={`w-4 h-4 ${overallAttendance >= 75 ? 'text-emerald-400' : 'text-rose-400'}`} />
+          </div>
+          <div className="mt-3 flex items-baseline gap-2">
+            <span className={`font-mono text-3xl font-bold ${overallAttendance >= 75 ? 'text-emerald-400' : 'text-rose-400'}`}>{overallAttendance}%</span>
+            <span className="text-xs text-slate-400">75% required</span>
+          </div>
+        </div>
+        <div className="p-5 rounded-2xl bg-darkCard border border-darkBorder">
+          <div className="flex items-center justify-between text-sm text-slate-400">
+            <span>Classes today</span>
+            <Clock className="w-4 h-4 text-sky-400" />
+          </div>
+          <div className="mt-3 font-mono text-3xl font-bold text-white">{String(todayClasses.length).padStart(2, '0')}</div>
+        </div>
+        <div className="p-5 rounded-2xl bg-darkCard border border-darkBorder">
+          <div className="flex items-center justify-between text-sm text-slate-400">
+            <span>Open tasks</span>
+            <Calendar className="w-4 h-4 text-sky-400" />
+          </div>
+          <div className="mt-3 font-mono text-3xl font-bold text-white">{String(openTaskCount).padStart(2, '0')}</div>
+        </div>
+      </section>
 
       {/* Quick Pinned Chat Bar */}
       <form 
@@ -232,99 +272,69 @@ export default function Dashboard() {
       {/* Visual Diagram: Weekly Academic Velocity & Focus Breakdown */}
       <WeeklyWorkloadChart />
 
-      {/* Visual Diagram: Attendance vs 75% Statutory Cutoff Chart */}
-      <AttendanceThresholdChart
-        attendance={activeAttendance}
-        onSelectSubject={(id) => {
-          if (canEditAttendance) {
-            const s = activeAttendance.find(x => x.id === id);
-            if (s) {
-              setEditingSub(s);
-              setEditAttended(s.attended);
-              setEditHeld(s.held);
-              setAdminModalOpen(true);
-            }
-          }
-        }}
-      />
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        <div className="lg:col-span-8 min-w-0">
+          <AttendanceThresholdChart
+            attendance={activeAttendance}
+            onSelectSubject={(id) => {
+              if (canEditAttendance) {
+                const s = activeAttendance.find(x => x.id === id);
+                if (s) {
+                  setEditingSub(s);
+                  setEditAttended(s.attended);
+                  setEditHeld(s.held);
+                  setAdminModalOpen(true);
+                }
+              }
+            }}
+          />
+        </div>
+        <aside className="lg:col-span-4 p-5 rounded-2xl bg-darkCard border-l-4 border-rose-500 border-y border-r border-darkBorder space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h3 className="text-base font-semibold">Attendance alerts</h3>
+              <p className="text-xs text-slate-400 mt-1">Below the required threshold</p>
+            </div>
+            <AlertTriangle className="w-5 h-5 text-rose-400 shrink-0" />
+          </div>
+          {alertSubjects.length ? (
+            <div className="divide-y divide-darkBorder">
+              {alertSubjects.map((subject) => {
+                const pct = subject.held ? Math.round((subject.attended / subject.held) * 100) : 0;
+                return (
+                  <button
+                    key={subject.id}
+                    type="button"
+                    onClick={() => navigate('/attendance')}
+                    className="w-full py-3 flex items-center justify-between gap-3 text-left hover:text-rose-400 transition-colors"
+                  >
+                    <span className="text-sm truncate">{subject.name}</span>
+                    <span className="font-mono text-sm text-rose-400 shrink-0">{pct}%</span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center gap-3">
+              <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+              <span className="text-sm text-slate-200">All subjects are on track</span>
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={() => navigate('/attendance')}
+            className="w-full px-3 py-2 rounded-xl border border-darkBorder text-sm font-medium text-cyan-300 hover:border-cyan-400 transition-colors"
+          >
+            Open attendance analyzer
+          </button>
+        </aside>
+      </div>
 
       {/* 2-Column Responsive Layout: Left (Daily Digest + Deadlines), Right (Attendance Summary + Copilot Quick Cards) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Left Column (7 cols) */}
         <div className="lg:col-span-7 space-y-8">
-          {/* &ldquo;What to do today&rdquo; Digest Card */}
-          <div className="p-6 rounded-3xl bg-gradient-to-br from-white via-slate-50 to-indigo-50/40 border border-slate-200 shadow-md relative overflow-hidden">
-            <div className="flex items-center justify-between pb-4 border-b border-darkBorder/60">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
-                  <Flame className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-black">Daily Focus Digest</h3>
-                  <p className="text-xs text-slate-600">Auto-prioritized by exam proximity & attendance risk</p>
-                </div>
-              </div>
-              <span className="text-[11px] font-bold text-indigo-400 bg-indigo-500/10 px-2.5 py-1 rounded-full border border-indigo-500/20">
-                3 Actions
-              </span>
-            </div>
-
-            <div className="divide-y divide-darkBorder/50 mt-3">
-              <div className="py-4 flex items-start justify-between gap-3">
-                <div className="flex items-start gap-3">
-                  <span className="w-2 h-2 rounded-full bg-rose-500 mt-1.5 shrink-0" />
-                  <div>
-                    <h4 className="text-sm font-bold text-black">DBMS Class attendance mandatory</h4>
-                    <p className="text-xs text-slate-600 mt-1">
-                      You are at 71.4% (Threshold: 75%). Missing today drops you to 68.9% (Critical Risk).
-                    </p>
-                  </div>
-                </div>
-                <button
-                  onClick={() => navigate('/attendance')}
-                  className="text-xs font-semibold text-rose-400 hover:text-rose-300 shrink-0"
-                >
-                  Inspect
-                </button>
-              </div>
-
-              <div className="py-3 flex items-start justify-between gap-3">
-                <div className="flex items-start gap-3">
-                  <span className="w-2 h-2 rounded-full bg-amber-400 mt-1.5 shrink-0" />
-                  <div>
-                    <h4 className="text-sm font-bold text-black">Raft Consensus Lab due tomorrow</h4>
-                    <p className="text-xs text-slate-600 mt-1">
-                      Need 2 more hours to complete log compaction benchmarks.
-                    </p>
-                  </div>
-                </div>
-                <button
-                  onClick={() => navigate('/notes')}
-                  className="text-xs font-semibold text-indigo-400 hover:text-indigo-300 shrink-0"
-                >
-                  Notes & Doubts
-                </button>
-              </div>
-
-              <div className="py-3 flex items-start justify-between gap-3">
-                <div className="flex items-start gap-3">
-                  <span className="w-2 h-2 rounded-full bg-sky-400 mt-1.5 shrink-0" />
-                  <div>
-                    <h4 className="text-sm font-bold text-black">Generated Study Block: Deep Learning Flashcards</h4>
-                    <p className="text-xs text-slate-600 mt-1">
-                      15 cards due for spaced-repetition review ahead of Midterm II.
-                    </p>
-                  </div>
-                </div>
-                <button
-                  onClick={() => navigate('/notes')}
-                  className="text-xs font-semibold text-sky-400 hover:text-sky-300 shrink-0"
-                >
-                  Start Quiz
-                </button>
-              </div>
-            </div>
-          </div>
+          
 
           {/* Upcoming Deadlines & Tasks */}
           <div className="p-6 rounded-3xl bg-darkCard/80 border border-darkBorder shadow-lg">

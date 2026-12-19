@@ -8,33 +8,33 @@ export default {
   theme: {
     extend: {
       colors: {
-        darkBg: '#f8fafc',
-        darkCard: '#ffffff',
-        darkCardHover: '#f1f5f9',
-        darkBorder: '#e2e8f0',
+        darkBg: '#121212',
+        darkCard: '#1e1e1e',
+        darkCardHover: '#252525',
+        darkBorder: '#2c2c2e',
         primary: {
-          50: '#eef2ff',
-          100: '#e0e7ff',
-          400: '#818cf8',
-          500: '#6366f1',
-          600: '#4f46e5',
-          glow: 'rgba(99, 102, 241, 0.15)',
+          50: '#e5fcff',
+          100: '#baf7ff',
+          400: '#67f0ff',
+          500: '#00e5ff',
+          600: '#00bfd5',
+          glow: 'rgba(0, 229, 255, 0.14)',
         },
         neon: {
-          blue: '#0284c7',
-          purple: '#9333ea',
-          emerald: '#059669',
-          amber: '#d97706',
-          rose: '#e11d48',
+          blue: '#00e5ff',
+          purple: '#00e5ff',
+          emerald: '#32d74b',
+          amber: '#ff453a',
+          rose: '#ff453a',
         }
       },
       fontFamily: {
         sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
       },
       boxShadow: {
-        'glow-primary': '0 0 25px -5px rgba(99, 102, 241, 0.3)',
-        'glow-cyan': '0 0 25px -5px rgba(56, 189, 248, 0.3)',
-        'glow-purple': '0 0 25px -5px rgba(192, 132, 252, 0.3)',
+        'glow-primary': '0 0 20px -5px rgba(0, 229, 255, 0.22)',
+        'glow-cyan': '0 0 20px -5px rgba(0, 229, 255, 0.22)',
+        'glow-purple': '0 0 20px -5px rgba(0, 229, 255, 0.22)',
       },
       animation: {
         'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',

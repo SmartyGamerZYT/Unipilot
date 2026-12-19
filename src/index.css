@@ -2,266 +2,282 @@
 @tailwind components;
 @tailwind utilities;
 
-@layer base {
-  :root {
-    --font-heading: 'Outfit', sans-serif;
-    color-scheme: light;
-  }
-  
-  body {
-    background-color: #f8fafc !important;
-    color: #000000 !important;
-    font-size: 14px;
-    line-height: 1.6;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-  }
-
-  h1, h2, h3, h4, h5, h6 {
-    font-family: var(--font-heading);
-    letter-spacing: -0.01em;
-    line-height: 1.3;
-    color: #000000 !important;
-    font-weight: 700;
-  }
-
-  /* Sharp black text on inputs & controls */
-  input:not([type="checkbox"]):not([type="radio"]), 
-  textarea, 
-  select {
-    color: #000000 !important;
-    background-color: #ffffff !important;
-    border-color: #cbd5e1 !important;
-    font-weight: 500;
-  }
-
-  input:not([type="checkbox"]):not([type="radio"]):focus, 
-  textarea:focus, 
-  select:focus {
-    color: #000000 !important;
-    background-color: #ffffff !important;
-    border-color: #4f46e5 !important;
-  }
-
-  input::placeholder, textarea::placeholder {
-    color: #64748b !important;
-    font-weight: 400;
-  }
+:root {
+  color-scheme: dark;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  --surface: #1e1e1e;
+  --surface-raised: #252525;
+  --canvas: #121212;
+  --line: #2c2c2e;
+  --cyan: #00e5ff;
+  --green: #32d74b;
+  --red: #ff453a;
+  --muted: #98989d;
+  --text: #ffffff;
 }
 
-/* ── Section Headings & Subtitles ── */
+html {
+  min-width: 320px;
+  min-height: 100%;
+  background: var(--canvas);
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  overflow-x: hidden;
+  background: var(--canvas) !important;
+  color: var(--text) !important;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 14px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  color: var(--text) !important;
+  font-family: Inter, system-ui, sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+}
+
+button, input, textarea, select {
+  font: inherit;
+}
+
+input:not([type="checkbox"]):not([type="radio"]), textarea, select {
+  color: var(--text) !important;
+  background-color: #181818 !important;
+  border-color: var(--line) !important;
+  border-radius: 10px;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):focus,
+textarea:focus,
+select:focus {
+  border-color: var(--cyan) !important;
+  outline: 2px solid rgb(0 229 255 / 14%);
+  outline-offset: 1px;
+}
+
+input::placeholder, textarea::placeholder {
+  color: #737378 !important;
+}
+
+button, a, [role="button"], input, select, textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible, a:focus-visible, [role="button"]:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+
+::selection {
+  color: #121212;
+  background: var(--cyan);
+}
+
+/* Shared surfaces across the existing Tailwind-based screens. */
+.bg-darkBg { background-color: var(--canvas) !important; }
+.bg-darkCard, .bg-darkCard\/80, .bg-darkCard\/90 { background-color: var(--surface) !important; }
+.border-darkBorder { border-color: var(--line) !important; }
+.glass-panel, .glass-panel-glow, .glass-card {
+  background: var(--surface) !important;
+  border: 1px solid var(--line) !important;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 22%);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.glass-card:hover { border-color: rgb(0 229 255 / 35%) !important; }
+.gradient-border { background: var(--line) !important; }
+.gradient-text, .gradient-text-cyan {
+  color: var(--cyan) !important;
+  background: none !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+
+/* Convert the former light surfaces to the dark palette. */
+[class*="bg-white"],
+[class*="bg-slate-50"],
+[class*="bg-slate-100"],
+[class*="bg-slate-200"],
+[class*="bg-slate-800"],
+[class*="bg-slate-900"],
+[class*="bg-slate-950"],
+[class*="bg-gray-50"],
+[class*="bg-gray-100"] {
+  background-color: var(--surface) !important;
+}
+
+[class*="bg-indigo-50"], [class*="bg-indigo-100"],
+[class*="bg-violet-50"], [class*="bg-violet-100"],
+[class*="bg-purple-50"], [class*="bg-purple-100"],
+[class*="bg-fuchsia-50"], [class*="bg-sky-50"], [class*="bg-blue-50"] {
+  background-color: rgb(0 229 255 / 8%) !important;
+}
+
+[class*="bg-indigo-500/"], [class*="bg-indigo-600/"],
+[class*="bg-violet-500/"], [class*="bg-violet-600/"],
+[class*="bg-purple-500/"], [class*="bg-sky-500/"], [class*="bg-blue-500/"] {
+  background-color: rgb(0 229 255 / 10%) !important;
+}
+
+[class~="bg-indigo-600"], [class~="bg-indigo-700"],
+[class~="bg-violet-600"], [class~="bg-purple-600"],
+[class~="bg-sky-600"], [class~="bg-blue-600"] {
+  background-color: var(--cyan) !important;
+  color: #121212 !important;
+}
+
+[class*="bg-rose-50"], [class*="bg-rose-100"], [class*="bg-red-50"], [class*="bg-red-100"],
+[class*="bg-rose-500/"], [class*="bg-red-500/"], [class*="bg-amber-50"],
+[class*="bg-amber-100"], [class*="bg-amber-500/"], [class*="bg-orange-50"], [class*="bg-orange-500/"] {
+  background-color: rgb(255 69 58 / 12%) !important;
+}
+[class~="bg-rose-500"], [class~="bg-rose-600"], [class~="bg-red-500"], [class~="bg-red-600"] {
+  background-color: var(--red) !important;
+}
+[class~="bg-amber-400"], [class~="bg-amber-500"], [class~="bg-orange-500"], [class~="bg-orange-600"] {
+  background-color: var(--red) !important;
+}
+
+[class*="bg-emerald-50"], [class*="bg-green-50"], [class*="bg-teal-50"],
+[class*="bg-emerald-500/"], [class*="bg-green-500/"], [class*="bg-teal-500/"] {
+  background-color: rgb(50 215 75 / 12%) !important;
+}
+[class~="bg-emerald-400"], [class~="bg-emerald-500"], [class~="bg-emerald-600"],
+[class~="bg-green-500"], [class~="bg-green-600"], [class~="bg-teal-500"], [class~="bg-teal-600"] {
+  background-color: var(--green) !important;
+}
+
+/* Use solid controls; no purple or multicolor gradients. */
+[class*="bg-gradient-to-"] {
+  background-image: none !important;
+  background-color: var(--surface) !important;
+}
+button[class*="bg-gradient-to-"], a[class*="bg-gradient-to-"],
+[role="button"][class*="bg-gradient-to-"] {
+  background-color: var(--cyan) !important;
+  color: #121212 !important;
+  box-shadow: none !important;
+}
+[class*="bg-gradient-to-"] .text-white,
+button[class*="bg-gradient-to-"] .text-white,
+a[class*="bg-gradient-to-"] .text-white {
+  color: #121212 !important;
+}
+.rounded-full[class*="bg-gradient-to-"] {
+  background: var(--cyan) !important;
+  color: #121212 !important;
+}
+
+/* Typography follows the dark data-dashboard palette. */
+.text-black, .text-slate-950, .text-slate-900, .text-slate-800, .text-gray-900,
+.text-slate-200 { color: var(--text) !important; }
+.text-slate-700, .text-slate-600, .text-slate-500, .text-slate-400,
+.text-gray-700, .text-gray-600, .text-gray-500 { color: var(--muted) !important; }
+[class*="text-indigo-"], [class*="text-violet-"], [class*="text-purple-"],
+[class*="text-fuchsia-"], [class*="text-sky-"], [class*="text-blue-"] {
+  color: var(--cyan) !important;
+}
+[class*="text-emerald-"], [class*="text-green-"], [class*="text-teal-"] {
+  color: var(--green) !important;
+}
+[class*="text-rose-"], [class*="text-red-"], [class*="text-amber-"], [class*="text-orange-"] {
+  color: var(--red) !important;
+}
+
+/* Neutral separators, with cyan focus and the specified alert/status colors. */
+[class*="border-slate-"], [class*="border-gray-"], [class*="border-white/"],
+[class*="border-indigo-"], [class*="border-violet-"], [class*="border-purple-"],
+[class*="border-sky-"], [class*="border-blue-"] {
+  border-color: var(--line) !important;
+}
+[class*="border-emerald-"], [class*="border-green-"], [class*="border-teal-"] {
+  border-color: rgb(50 215 75 / 45%) !important;
+}
+[class*="border-rose-"], [class*="border-red-"], [class*="border-amber-"], [class*="border-orange-"] {
+  border-color: rgb(255 69 58 / 48%) !important;
+}
+[class*="hover:border-indigo-"], [class*="hover:border-violet-"], [class*="hover:border-sky-"] {
+  --tw-border-opacity: 1;
+  border-color: rgb(0 229 255 / 65%) !important;
+}
+[class*="ring-indigo-"], [class*="ring-violet-"] { --tw-ring-color: rgb(0 229 255 / 30%) !important; }
+
+/* Compact data-led components. */
 .section-heading {
-  font-size: 0.9375rem;
-  font-weight: 800;
-  color: #000000 !important;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
+  color: var(--text) !important;
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.page-subtitle { color: var(--muted) !important; }
+[class*="font-mono"] { font-family: "JetBrains Mono", "Fira Code", ui-monospace, monospace !important; }
+[class*="rounded-3xl"], [class*="rounded-2xl"] { border-radius: 16px !important; }
+[class*="shadow-glow"], [class*="shadow-indigo-"], [class*="shadow-violet-"] {
+  box-shadow: 0 0 20px rgb(0 229 255 / 10%) !important;
 }
 
-.page-subtitle {
-  font-size: 0.8125rem;
-  color: #334155 !important;
-  line-height: 1.5;
-  margin-top: 0.25rem;
-  font-weight: 500;
+/* App chrome. */
+aside, header, nav {
+  border-color: var(--line) !important;
+}
+.scrollbar-thin { scrollbar-color: #45454a var(--canvas); }
+table { border-collapse: collapse; }
+tr { border-bottom: 1px solid var(--line); }
+tbody tr:hover { background: #252525; }
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: var(--canvas); }
+::-webkit-scrollbar-thumb { background: #45454a; border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: #626269; }
+
+@media (max-width: 640px) {
+  body { font-size: 13px; }
 }
 
-/* Custom scrollbars */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+@media (max-width: 1023px) {
+  .fixed.bottom-20.right-5 { display: none !important; }
 }
 
-::-webkit-scrollbar-track {
-  background: #f1f5f9;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 9999px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
-}
-
-/* White Theme Cards & Glassmorphism */
-.glass-panel {
-  background: rgba(255, 255, 255, 0.98) !important;
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid #e2e8f0 !important;
-  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.06);
-}
-
-.glass-panel-glow {
-  background: #ffffff !important;
-  backdrop-filter: blur(20px);
-  border: 1px solid rgba(99, 102, 241, 0.3) !important;
-  box-shadow: 0 10px 25px -5px rgba(99, 102, 241, 0.12);
-}
-
-.glass-card {
-  background: #ffffff !important;
-  backdrop-filter: blur(12px);
-  border: 1px solid #e2e8f0 !important;
-  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.06);
-}
-
-.glass-card:hover {
-  border-color: rgba(99, 102, 241, 0.4) !important;
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08);
-}
-
-.bg-darkCard {
-  background-color: #ffffff !important;
-  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.05);
-}
-
-.bg-darkBg {
-  background-color: #f8fafc !important;
-}
-
-.border-darkBorder {
-  border-color: #e2e8f0 !important;
-}
-
-/* ── Absolute Black Text Enforcement on Light Theme ── */
-/* Headings must never be white */
-h1, h2, h3, h4, h5, h6,
-h1.text-white, h2.text-white, h3.text-white, h4.text-white, h5.text-white, h6.text-white,
-.text-white:not(button):not(button *):not([class*="bg-indigo"]):not([class*="bg-violet"]):not([class*="bg-emerald"]):not([class*="bg-rose"]):not([class*="bg-sky"]):not([class*="bg-amber"]):not([class*="bg-gradient"]) {
-  color: #000000 !important;
-}
-
-/* Slate text levels mapped to dark readable black/slate */
-.text-slate-100 {
-  color: #000000 !important;
-}
-
-.text-slate-200 {
-  color: #000000 !important;
-}
-
-.text-slate-300 {
-  color: #1e293b !important;
-}
-
-.text-slate-400 {
-  color: #475569 !important;
-}
-
-/* Ensure colored buttons and badges retain their crisp white text */
-button.text-white,
-button .text-white,
-[class*="bg-indigo-600"] .text-white,
-[class*="bg-indigo-500"] .text-white,
-[class*="bg-violet-600"] .text-white,
-[class*="bg-emerald-600"] .text-white,
-[class*="bg-rose-500"] .text-white,
-[class*="bg-rose-600"] .text-white,
-[class*="bg-gradient-to"] .text-white,
-.bg-gradient-to-r.text-white,
-.bg-gradient-to-tr.text-white {
-  color: #ffffff !important;
-}
-
-.gradient-border {
-  position: relative;
-  border-radius: 1rem;
-  background: linear-gradient(60deg, #6366f1, #38bdf8, #c084fc);
-  padding: 1px;
-}
-
-.gradient-text {
-  background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 50%, #db2777 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-.gradient-text-cyan {
-  background: linear-gradient(135deg, #0284c7 0%, #4f46e5 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-/* ── Print Media Optimization (Clean PDF Export for Portfolio & Resume) ── */
+/* Resume and portfolio exports remain intentionally light for printing. */
 @media print {
-  aside,
-  header,
-  nav,
-  button,
-  input,
-  textarea,
-  select,
-  .no-print,
-  .career-advisor,
-  [role="dialog"],
-  .fixed,
-  #root > div > div > aside,
-  #root > div > div > div > header {
+  aside, header, nav, button, input, textarea, select, .no-print, .career-advisor,
+  [role="dialog"], .fixed, #root > div > div > aside, #root > div > div > div > header {
     display: none !important;
   }
-
-  body, html, #root {
-    background: #ffffff !important;
-    color: #000000 !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    width: 100% !important;
-    height: auto !important;
+  html, body, #root {
+    color: #000 !important;
+    background: #fff !important;
     overflow: visible !important;
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
   }
-
-  /* When printing ONLY the Portfolio page */
-  body.printing-portfolio * {
-    visibility: hidden !important;
-  }
+  body.printing-portfolio * { visibility: hidden !important; }
   body.printing-portfolio #portfolio-printable,
-  body.printing-portfolio #portfolio-printable * {
-    visibility: visible !important;
-  }
+  body.printing-portfolio #portfolio-printable * { visibility: visible !important; }
   body.printing-portfolio #portfolio-printable {
-    position: absolute !important;
-    top: 0 !important;
-    left: 0 !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    max-height: none !important;
-    height: auto !important;
-    overflow: visible !important;
-    background: #ffffff !important;
-    color: #000000 !important;
-    padding: 24px !important;
-    margin: 0 !important;
-    box-shadow: none !important;
-    border: none !important;
+    position: absolute !important; inset: 0 auto auto 0 !important; width: 100% !important;
+    max-width: 100% !important; height: auto !important; max-height: none !important;
+    overflow: visible !important; padding: 24px !important; margin: 0 !important;
+    color: #000 !important; background: #fff !important; box-shadow: none !important; border: 0 !important;
   }
-
-  /* When printing ONLY the Resume */
-  body.printing-resume * {
-    visibility: hidden !important;
-  }
+  body.printing-resume * { visibility: hidden !important; }
   body.printing-resume #resume-printable,
-  body.printing-resume #resume-printable * {
-    visibility: visible !important;
-  }
+  body.printing-resume #resume-printable * { visibility: visible !important; }
   body.printing-resume #resume-printable {
-    position: absolute !important;
-    top: 0 !important;
-    left: 0 !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    max-height: none !important;
-    height: auto !important;
-    overflow: visible !important;
-    background: #ffffff !important;
-    color: #000000 !important;
-    padding: 24px !important;
-    margin: 0 !important;
-    box-shadow: none !important;
-    border: none !important;
+    position: absolute !important; inset: 0 auto auto 0 !important; width: 100% !important;
+    max-width: 100% !important; height: auto !important; max-height: none !important;
+    overflow: visible !important; padding: 24px !important; margin: 0 !important;
+    color: #000 !important; background: #fff !important; box-shadow: none !important; border: 0 !important;
   }
 }

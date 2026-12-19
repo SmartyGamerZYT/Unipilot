@@ -91,16 +91,16 @@ export function AttendanceThresholdChart({ attendance, selectedSubjectId, onSele
         >
           <defs>
             <linearGradient id="barSafe" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor="#34d399" />
-              <stop offset="100%" stopColor="#059669" />
+              <stop offset="0%" stopColor="#32D74B" />
+              <stop offset="100%" stopColor="#32D74B" />
             </linearGradient>
             <linearGradient id="barWarning" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor="#fbbf24" />
-              <stop offset="100%" stopColor="#d97706" />
+              <stop offset="0%" stopColor="#FF453A" />
+              <stop offset="100%" stopColor="#FF453A" />
             </linearGradient>
             <linearGradient id="barDanger" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor="#f43f5e" />
-              <stop offset="100%" stopColor="#be123c" />
+              <stop offset="0%" stopColor="#FF453A" />
+              <stop offset="100%" stopColor="#FF453A" />
             </linearGradient>
           </defs>
 
@@ -115,7 +115,7 @@ export function AttendanceThresholdChart({ attendance, selectedSubjectId, onSele
                   y1={y}
                   x2={chartWidth}
                   y2={y}
-                  stroke={is75 ? '#f43f5e' : '#334155'}
+                  stroke={is75 ? '#FF453A' : '#2C2C2E'}
                   strokeWidth={is75 ? '1.5' : '0.75'}
                   strokeDasharray={is75 ? '4 4' : '2 2'}
                   opacity={is75 ? '0.85' : '0.4'}
@@ -124,7 +124,7 @@ export function AttendanceThresholdChart({ attendance, selectedSubjectId, onSele
                   x={chartWidth - 6}
                   y={y - 4}
                   textAnchor="end"
-                  fill={is75 ? '#f43f5e' : '#64748b'}
+                  fill={is75 ? '#FF453A' : '#98989D'}
                   fontSize="10"
                   fontWeight={is75 ? 'bold' : 'normal'}
                   fontFamily="monospace"
@@ -145,13 +145,13 @@ export function AttendanceThresholdChart({ attendance, selectedSubjectId, onSele
             const isHovered = hoveredIndex === idx;
 
             let fill = 'url(#barSafe)';
-            let stroke = '#10b981';
+            let stroke = '#32D74B';
             if (sub.isCritical) {
               fill = 'url(#barDanger)';
-              stroke = '#f43f5e';
+              stroke = '#FF453A';
             } else if (sub.isWarning) {
               fill = 'url(#barWarning)';
-              stroke = '#f59e0b';
+              stroke = '#FF453A';
             }
 
             return (
@@ -194,7 +194,7 @@ export function AttendanceThresholdChart({ attendance, selectedSubjectId, onSele
                   x={x + barWidth / 2}
                   y={Math.max(14, y - 6)}
                   textAnchor="middle"
-                  fill="#0f172a" font-bold
+                  fill="#FFFFFF"
                   fontSize="11"
                   fontWeight="bold"
                   fontFamily="monospace"
@@ -207,7 +207,7 @@ export function AttendanceThresholdChart({ attendance, selectedSubjectId, onSele
                   x={x + barWidth / 2}
                   y={chartHeight + 16}
                   textAnchor="middle"
-                  fill={isSelected ? '#4f46e5' : '#000000'} font-bold
+                  fill={isSelected ? '#00E5FF' : '#98989D'}
                   fontSize="11"
                   fontWeight={isSelected ? 'bold' : '600'}
                 >
@@ -219,7 +219,7 @@ export function AttendanceThresholdChart({ attendance, selectedSubjectId, onSele
                   x={x + barWidth / 2}
                   y={chartHeight + 30}
                   textAnchor="middle"
-                  fill="#334155"
+                  fill="#98989D"
                   fontSize="9.5"
                   fontFamily="monospace"
                 >
@@ -296,8 +296,8 @@ export function AttendanceTrendChart() {
         <svg viewBox={`0 0 ${w} ${h + 20}`} className="w-full h-36 overflow-visible select-none">
           <defs>
             <linearGradient id="trendGradient" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.4" />
-              <stop offset="100%" stopColor="#6366f1" stopOpacity="0.0" />
+              <stop offset="0%" stopColor="#00E5FF" stopOpacity="0.34" />
+              <stop offset="100%" stopColor="#32D74B" stopOpacity="0.02" />
             </linearGradient>
           </defs>
 
@@ -307,7 +307,7 @@ export function AttendanceTrendChart() {
             y1={cutoffY}
             x2={w - paddingX}
             y2={cutoffY}
-            stroke="#f43f5e"
+            stroke="#FF453A"
             strokeWidth="1.2"
             strokeDasharray="3 3"
             opacity="0.85"
@@ -315,7 +315,7 @@ export function AttendanceTrendChart() {
           <text
             x={w - paddingX + 5}
             y={cutoffY + 3}
-            fill="#f43f5e"
+            fill="#FF453A"
             fontSize="9"
             fontWeight="bold"
             fontFamily="monospace"
@@ -330,7 +330,7 @@ export function AttendanceTrendChart() {
           <path
             d={pathD}
             fill="none"
-            stroke="#38bdf8"
+            stroke="#00E5FF"
             strokeWidth="2.5"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -343,15 +343,15 @@ export function AttendanceTrendChart() {
                 cx={pt.x}
                 cy={pt.y}
                 r="4.5"
-                fill="#ffffff"
-                stroke={pt.pct >= 75 ? '#38bdf8' : '#f43f5e'}
+                fill="#1E1E1E"
+                stroke={pt.pct >= 75 ? '#00E5FF' : '#FF453A'}
                 strokeWidth="2.5"
               />
               <text
                 x={pt.x}
                 y={pt.y - 8}
                 textAnchor="middle"
-                fill="#0f172a" font-bold
+                fill="#FFFFFF"
                 fontSize="10"
                 fontWeight="bold"
                 fontFamily="monospace"
@@ -362,7 +362,7 @@ export function AttendanceTrendChart() {
                 x={pt.x}
                 y={h + 12}
                 textAnchor="middle"
-                fill="#1e293b" font-bold
+                fill="#98989D"
                 fontSize="10"
                 fontWeight="600"
               >
@@ -515,11 +515,11 @@ export function StudyDistributionChart({ studyPlan }) {
   const subjectList = Object.values(subjectMap);
 
   const colors = [
-    { fill: '#6366f1', text: 'text-indigo-400', bg: 'bg-indigo-500' },
-    { fill: '#38bdf8', text: 'text-sky-400', bg: 'bg-sky-400' },
-    { fill: '#34d399', text: 'text-emerald-400', bg: 'bg-emerald-400' },
-    { fill: '#c084fc', text: 'text-purple-400', bg: 'bg-purple-400' },
-    { fill: '#fbbf24', text: 'text-amber-400', bg: 'bg-amber-400' },
+    { fill: '#00E5FF', text: 'text-sky-400', bg: 'bg-sky-400' },
+    { fill: '#32D74B', text: 'text-emerald-400', bg: 'bg-emerald-400' },
+    { fill: '#FF453A', text: 'text-rose-400', bg: 'bg-rose-400' },
+    { fill: '#00E5FF', text: 'text-sky-400', bg: 'bg-sky-400' },
+    { fill: '#32D74B', text: 'text-emerald-400', bg: 'bg-emerald-400' },
   ];
 
   // SVG Radial Donut
@@ -558,7 +558,7 @@ export function StudyDistributionChart({ studyPlan }) {
                 cx="50"
                 cy="50"
                 r={radius}
-                stroke="#6366f1"
+                stroke="#00E5FF"
                 strokeWidth="8"
                 fill="transparent"
                 strokeDasharray={circumference}
