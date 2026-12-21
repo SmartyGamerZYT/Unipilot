@@ -2,11 +2,8 @@ import React from 'react';
 import { NavLink } from 'react-router-dom';
 import { 
   LayoutDashboard, 
-  MessageSquareCode, 
   BookOpenCheck, 
-  CheckCircle2, 
   CalendarRange, 
-  CalendarDays, 
   Sparkles, 
   FileText, 
   Globe2, 
@@ -14,10 +11,9 @@ import {
   UserCircle2, 
   ArrowUpRight,
   RefreshCw,
-  Compass,
   ExternalLink,
   Cpu,
-  ShieldCheck
+  GraduationCap
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import UserAvatar from './UserAvatar';
@@ -27,11 +23,9 @@ export default function Sidebar() {
 
   const navItems = [
     { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { to: '/chat', label: 'UniPilot Chat', icon: MessageSquareCode, badge: 'AI' },
     { to: '/notes', label: 'Notes & Doubts', icon: BookOpenCheck },
-    { to: '/attendance', label: 'Attendance Analyzer', icon: CheckCircle2 },
     { to: '/planner', label: 'Smart Planner', icon: CalendarRange },
-    { to: '/timetable', label: 'Timetable & Tasks', icon: CalendarDays },
+    { to: '/learn', label: 'LearnRevision', icon: GraduationCap },
     { to: '/feed', label: 'Activity Feed', icon: Sparkles, highlight: true },
     { 
       to: '/resume', 
@@ -68,7 +62,7 @@ export default function Sidebar() {
         <div className="px-3 pb-2 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
           Core Academic
         </div>
-        {navItems.slice(0, 6).map((item) => (
+        {navItems.slice(0, 4).map((item) => (
           <NavLinkItem key={item.to} item={item} />
         ))}
         {/* External Core Academic Portal */}
@@ -94,14 +88,14 @@ export default function Sidebar() {
             </span>
           )}
         </div>
-        {navItems.slice(6, 9).map((item) => (
+        {navItems.slice(4, 7).map((item) => (
           <NavLinkItem key={item.to} item={item} />
         ))}
 
         <div className="pt-4 px-3 pb-2 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
           Preferences
         </div>
-        {navItems.slice(9).map((item) => (
+        {navItems.slice(7).map((item) => (
           <NavLinkItem key={item.to} item={item} />
         ))}
       </nav>

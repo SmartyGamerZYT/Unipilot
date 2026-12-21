@@ -41,6 +41,11 @@ async function request(endpoint, options = {}) {
 }
 
 export const api = {
+  getLearningVideos: (topic) => request(`/copilot/learning/videos?topic=${encodeURIComponent(topic)}`),
+  getLearningWorkspace: () => request('/copilot/learning/workspace'),
+  saveLearningWorkspace: (data) => request('/copilot/learning/workspace', {
+    method: 'PUT', body: JSON.stringify({ data }),
+  }),
   // Health
   checkHealth: () => request('/health').catch(() => ({ status: 'offline' })),
 
@@ -148,6 +153,31 @@ export const api = {
     request('/copilot/notes/summarize', {
       method: 'POST',
       body: JSON.stringify({ doc_title: docTitle, subject, content }),
+    }),
+  getLearningLayers: (title, subject, content) =>
+    request('/copilot/notes/learning-layers', {
+      method: 'POST',
+      body: JSON.stringify({ title, subject, content }),
+    }),
+  getLearningOutline: (title, subject, content) =>
+    request('/copilot/notes/learning-outline', {
+      method: 'POST',
+      body: JSON.stringify({ title, subject, content }),
+    }),
+  checkTutorAnswer: (topic, source, answer) =>
+    request('/copilot/notes/tutor-check', {
+      method: 'POST',
+      body: JSON.stringify({ topic, source, answer }),
+    }),
+  checkExamAnswer: (topic, source, answer) =>
+    request('/copilot/notes/exam-check', {
+      method: 'POST',
+      body: JSON.stringify({ topic, source, answer }),
+    }),
+  checkDiagram: (topic, source, image) =>
+    request('/copilot/notes/diagram-check', {
+      method: 'POST',
+      body: JSON.stringify({ topic, source, image }),
     }),
   getFlashcardsAI: (docTitle, subject, count = 5, content = '') =>
     request('/copilot/notes/flashcards', {

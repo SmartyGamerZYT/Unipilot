@@ -7,7 +7,8 @@ import {
   Bell, 
   CheckCircle2, 
   Trophy,
-  Award
+  Award,
+  CalendarDays
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
@@ -18,6 +19,16 @@ export default function QuickAddModal() {
   if (!quickAddOpen) return null;
 
   const actions = [
+    {
+      id: 'schedule',
+      title: 'Import or add timetable',
+      icon: CalendarDays,
+      color: 'from-lime-500/20 to-green-500/20 text-green-700 border-green-500/30',
+      action: () => {
+        setQuickAddOpen(false);
+        navigate('/timetable?action=schedule');
+      }
+    },
     {
       id: 'achievement',
       title: 'Add Achievement / Experience',

@@ -108,7 +108,7 @@ function getLocalSmartContent(title, subject) {
 
 export default function NotesSolver() {
   const navigate = useNavigate();
-  const { addQuizResult } = useApp();
+  const { addQuizResult, user } = useApp();
   const [activeTab, setActiveTab] = useState('summary');
   const [selectedDocId, setSelectedDocId] = useState(null);
   const [isUploading, setIsUploading] = useState(false);
@@ -203,9 +203,11 @@ export default function NotesSolver() {
       const extracted = await api.extractNotesText(file);
       const newDoc = {
         id: `doc-${Date.now()}`,
+        ownerId: user.id,
         title: file.name.replace(/\.[^/.]+$/, ''),
         subject: uploadSubject.trim() || 'Uploaded Document',
         syllabusText: extracted.text || '',
+        sourcePages: extracted.pages || [],
         textTruncated: !!extracted.truncated,
         size: file.size < 1024 * 1024
           ? `${(file.size / 1024).toFixed(1)} KB`
@@ -309,7 +311,7 @@ export default function NotesSolver() {
         </div>
 
         <input type="file" ref={fileInputRef} className="hidden"
-          accept=".pdf,.docx,.pptx,.txt"
+          accept=".pdf,.docx,.pptx,.txt,.png,.jpg,.jpeg"
           onChange={(e) => handleFileUpload(e.target.files)} />
         <input value={uploadSubject} onChange={(e) => setUploadSubject(e.target.value)} placeholder="Course / subject (optional)" className="w-44 rounded-xl border border-darkBorder bg-white px-3 py-2 text-xs" aria-label="Course or subject for uploaded notes" />
         <button onClick={triggerFileInput} disabled={isUploading}

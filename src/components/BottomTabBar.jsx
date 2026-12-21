@@ -9,12 +9,12 @@ import {
   X,
   BookOpenCheck,
   CalendarRange,
-  CalendarDays,
   FileText,
   Globe2,
   Bell,
   UserCircle2,
-  Plus
+  Plus,
+  GraduationCap
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
@@ -32,7 +32,7 @@ export default function BottomTabBar() {
   const drawerTabs = [
     { to: '/notes', label: 'Notes & Doubts', icon: BookOpenCheck },
     { to: '/planner', label: 'Smart Planner', icon: CalendarRange },
-    { to: '/timetable', label: 'Timetable & Tasks', icon: CalendarDays },
+    { to: '/learn', label: 'LearnRevision', icon: GraduationCap },
     { to: '/resume', label: 'Resume Builder', icon: FileText, alert: hasNewActivityForResume },
     { to: '/portfolio', label: 'Portfolio Generator', icon: Globe2, alert: hasNewActivityForResume },
     { to: '/reminders', label: 'Reminders & Alerts', icon: Bell },

@@ -53,7 +53,7 @@ export default function CareerAdvisorWidget({ compact = false }) {
         } catch (e) {}
       } else {
         setAdvice(null);
-        setFetchError(res?.career_roadmap_summary || 'The recommendation service returned no guidance. Check the backend OpenRouter key and try again.');
+        setFetchError(res?.career_roadmap_summary || 'The recommendation service returned no guidance. Try again later.');
       }
     } catch (err) {
       console.warn('Career recommendation API is unavailable:', err);

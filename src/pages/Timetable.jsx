@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { 
   CalendarDays, 
   Clock, 
@@ -17,12 +18,22 @@ import { useApp } from '../context/AppContext';
 import SkillGapRadar from '../components/SkillGapRadar';
 
 export default function Timetable() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const { assignments, toggleAssignmentStatus, timetable, setTimetable, attendance, user } = useApp();
   const [activeTab, setActiveTab] = useState('timetable'); // 'timetable' | 'assignments'
   const [activeDay, setActiveDay] = useState('Monday');
   const [showAddClassModal, setShowAddClassModal] = useState(false);
   const [showAddAssignmentModal, setShowAddAssignmentModal] = useState(false);
-  const [showImportModal, setShowImportModal] = useState(false);
+  const [showImportModal, setShowImportModal] = useState(() => searchParams.get('action') === 'schedule');
+  const [scheduleText, setScheduleText] = useState('');
+  const [importError, setImportError] = useState('');
+  useEffect(() => {
+    if (searchParams.get('action') === 'schedule') setShowImportModal(true);
+  }, [searchParams]);
+  const closeImport = () => {
+    setShowImportModal(false);
+    if (searchParams.has('action')) setSearchParams({}, { replace: true });
+  };
 
   // Timetable weekly data — uses user-specific timetable from context, or derives from active subjects
   const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
@@ -65,6 +76,28 @@ export default function Timetable() {
     localStorage.setItem(storageKey, JSON.stringify(updated));
     setShowAddClassModal(false);
     setNewClass({ day: 'Monday', time: '09:00 - 10:00 AM', code: '', name: '', room: '', prof: '' });
+  };
+
+  const importSchedule = (event) => {
+    event.preventDefault();
+    const rows = scheduleText.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+    const updated = Object.fromEntries(Object.entries(activeTimetable).map(([day, slots]) => [day, [...slots]]));
+    for (const [index, row] of rows.entries()) {
+      const [rawDay, name, time, code = '', room = ''] = row.split(',').map((part) => part.trim());
+      const day = days.find((value) => value.toLowerCase() === rawDay?.toLowerCase());
+      if (!day || !name || !time) {
+        setImportError(`Row ${index + 1} needs a weekday, course and time.`);
+        return;
+      }
+      updated[day] = [...(updated[day] || []), { id: `import-${Date.now()}-${index}`, day, name, time, code, room, prof: '' }];
+    }
+    if (!rows.length) { setImportError('Add at least one schedule row.'); return; }
+    setTimetable(updated);
+    const storageKey = user.id === 'local-student' ? 'unipilot_local_timetable' : `unipilot_timetable_${user.id}`;
+    localStorage.setItem(storageKey, JSON.stringify(updated));
+    setScheduleText('');
+    setImportError('');
+    closeImport();
   };
 
   return (
@@ -346,7 +379,7 @@ export default function Timetable() {
       {showImportModal && (
         <div 
           className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4"
-          onClick={() => setShowImportModal(false)}
+          onClick={closeImport}
         >
           <div 
             className="w-full max-w-md bg-darkCard border border-darkBorder rounded-3xl p-6 space-y-4"
@@ -354,21 +387,31 @@ export default function Timetable() {
           >
             <div className="flex items-center justify-between">
             <h3 className="text-base font-bold text-black">Import Timetable</h3>
-              <button onClick={() => setShowImportModal(false)} className="text-slate-400 hover:text-white">
+              <button onClick={closeImport} className="text-slate-400 hover:text-white">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="border-2 border-dashed border-darkBorder rounded-2xl p-6 text-center bg-darkBg cursor-pointer">
-              <UploadCloud className="w-8 h-8 text-indigo-400 mx-auto mb-2" />
-              <p className="text-xs font-semibold text-slate-200">Upload screenshot or university timetable PDF</p>
-            </div>
-
-            <button
-              onClick={() => setShowImportModal(false)}
+            <form onSubmit={importSchedule} className="space-y-3">
+              <label className="block text-sm font-semibold text-black">Upload a CSV file
+                <input type="file" accept=".csv,.txt,text/csv,text/plain" className="mt-2 block w-full text-sm" onChange={async (event) => {
+                  const file = event.target.files?.[0];
+                  if (file) { try { setScheduleText(await file.text()); setImportError(''); } catch { setImportError('Could not read this file.'); } }
+                }} />
+              </label>
+              <label className="block text-sm font-semibold text-black">Or paste rows
+                <textarea required rows={5} value={scheduleText} onChange={(event) => setScheduleText(event.target.value)} placeholder="Monday, Database Management, 09:00 - 10:00 AM, CS 305, Hall 201" className="mt-2 w-full rounded-xl border border-darkBorder bg-white p-3 text-sm text-black" />
+              </label>
+              <p className="text-xs text-slate-600">One class per row. Use weekday, course, time, code and room. Code and room are optional.</p>
+              {importError && <p role="alert" className="text-sm text-rose-700">{importError}</p>}
+            <button type="submit"
               className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold"
             >
-              Confirm Auto-Import
+              Import schedule
+            </button>
+            </form>
+            <button type="button" onClick={() => { closeImport(); setShowAddClassModal(true); }} className="w-full rounded-xl border border-darkBorder px-4 py-2 text-sm font-semibold text-black">
+              Add a class manually
             </button>
           </div>
         </div>

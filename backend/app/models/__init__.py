@@ -3,6 +3,7 @@ from backend.app.models.attendance import AttendanceSubject, AttendanceLog
 from backend.app.models.activity import ActivityItem
 from backend.app.models.planner import StudyTask
 from backend.app.models.notes import NoteDocument
+from backend.app.models.learning_workspace import LearningWorkspace
 
 __all__ = [
     "User",
@@ -11,4 +12,5 @@ __all__ = [
     "ActivityItem",
     "StudyTask",
     "NoteDocument",
+    "LearningWorkspace",
 ]

@@ -1,338 +1,204 @@
 # UniPilot
 
-UniPilot is an academic planning and career guidance app for university students. It brings course schedules, attendance, notes, study planning, career suggestions, and resume tools into one workspace.
-
-The project has a React/Vite frontend and a FastAPI backend. The backend uses SQLite by default for local development and PostgreSQL (including Neon) for a persistent deployment.
+UniPilot is a student workspace for managing classes, attendance, study material, career evidence and resumes. The React application calls a FastAPI service through a shared `/api` route. PostgreSQL stores account data in a hosted deployment. Local development can use SQLite.
 
 ## Contents
 
 - [Features](#features)
-- [Technology](#technology)
-- [Requirements](#requirements)
+- [Technology stack](#technology-stack)
 - [Run locally](#run-locally)
-- [Environment variables](#environment-variables)
-- [Application routes](#application-routes)
-- [External services and data](#external-services-and-data)
-- [Deploy to Vercel with Neon](#deploy-to-vercel-with-neon)
+- [Environment settings](#environment-settings)
+- [Deploy on Vercel](#deploy-on-vercel)
+- [Data and service dependencies](#data-and-service-dependencies)
+- [Project structure](#project-structure)
 - [Troubleshooting](#troubleshooting)
-- [Project layout](#project-layout)
-- [Available scripts](#available-scripts)
+- [Request and button workflows](WORKFLOW.md)
 
 ## Features
 
 ### Academic workspace
 
-- **Dashboard** — daily overview of classes, deadlines, and academic activity.
-- **Timetable** — weekly class schedule and coursework tracking.
-- **Attendance** — attendance records, percentage calculations, and what-if planning.
-- **Planner** — calendar and list views for study blocks and tasks.
-- **Notes** — upload PDF, DOCX, PPTX, or TXT course material; extract text; request AI summaries, flashcards, and quizzes.
-- **48-hour Exam Panic Mode** — condense the planner into a short revision sprint using extracted syllabus text, saved flashcards, and recorded quiz misses. The previous plan can be restored.
-
-### Career tools
-
-- **Career suggestions** — course ideas tailored to a target role, stated interests, and the skills seen in recent job listings.
-- **Syllabus-to-market Skill Gap Radar** — compare timetable subjects, syllabus text, profile skills, and resume/activity evidence with a recent role-related listing sample. The tool estimates coverage and can add suggested weekend projects to the planner.
-- **Activity feed** — collect courses, projects, internships, hackathons, and other achievements.
-- **Resume builder** — create and export a resume as a PDF using the browser’s print dialog.
-- **Portfolio generator** — assemble a portfolio view from profile and activity information.
-- **GitHub and certificate import** — import public repository information and extract certificate text.
-
-### Account and interface
-
-- Email/password accounts backed by the FastAPI database and local JWT sessions.
-- Profile fields for academic background, interests, target role, and skills.
-- Light/dark theme switch and responsive layouts.
-- Registration and settings screens display subscription plan options. Payment processing and automatic renewal are not configured in this repository.
-
-## Technology
-
-| Area | Tools |
+| Feature | What you can do |
 | --- | --- |
-| Frontend | React 19, Vite 8, React Router, Tailwind CSS, Lucide icons |
-| Backend | Python 3.12, FastAPI, Uvicorn, Pydantic |
-| Database | SQLAlchemy async, SQLite for local development, PostgreSQL via asyncpg for deployment |
-| AI | OpenRouter API, called server-side by the FastAPI backend |
-| Deployment | Vercel Functions for the API and Vite static output; Neon PostgreSQL is supported |
+| Dashboard | Review today's classes, attendance risk, open tasks and quiz results. Open the Quick Action Hub or ask the academic assistant. |
+| Timetable | Add class slots or import rows from a CSV or text file. View the weekly schedule and coursework. |
+| Attendance | Select a subject, record attendance, enter bulk attendance and explore the target percentage calculator. |
+| Smart Planner | Add, edit, complete and delete tasks. Switch between calendar and list views. Generate dated study blocks from topics and a number of days or date range. |
+| Exam Panic Mode | Build a temporary sprint from saved notes, flashcards and missed quiz questions. Restore the previous plan when finished. |
+| Notes | Upload PDF, DOCX, PPTX, TXT, PNG or JPEG material. Generate summaries, flashcards and practice quizzes. Review quiz results and misses. |
+| Academic assistant | Ask questions in chat from the dashboard or chat page. Responses depend on the configured AI service. |
 
-## Requirements
+### LearnRevision
 
-- Node.js compatible with Vite 8 (Node.js 20.19+ or 22.12+ recommended)
-- npm
-- Python 3.12 recommended
-- Git
-- Optional: OpenRouter API key for AI-generated content
-- Optional: Brabble API key for live hackathon listings
-- Optional for production: a PostgreSQL database such as Neon
+Open **LearnRevision** from the sidebar or visit `/learn`.
+
+| Area | What you can do |
+| --- | --- |
+| Command Hub | Open learning or revision mode and see counts of topics, learning checks and exam answers. |
+| Document Library | Upload, search, preview and remove study documents. Create a learning outline from extracted text. |
+| Learning Space | Browse generated subjects, modules and topics. Open a topic in ProofLoop and view source page references when available. |
+| ProofLoop | Read steps, generate seven learning layers, explain a topic back, open a quick quiz or practice a written exam answer. View feedback and model answers when generated. |
+| Study Studio | Generate summaries, flashcards and quizzes for a topic. Review missed questions and allocate study minutes across a revision schedule. Add sessions to Smart Planner. |
+| Knowledge Graph | Select topics on a map, add topics and links, or add related terms from generated learning layers. |
+| AI Tutor | Work through guided checks with feedback and progress tracking, ask follow-up questions and search for topic videos. |
+| Diagram Practice | Draw and label a diagram, use guided label suggestions and request feedback on the drawing. |
+| Learning Evidence | Review recorded learning checks and their scores. |
+| Exam Performance | Review written answers and timed mock exam results. Start a timed mock from the exam view. |
+
+LearnRevision saves workspace data to the account database and keeps a browser copy. AI generation, grading and diagram evaluation depend on the provider returning usable results. Diagram evaluation and scanned document transcription require a model that accepts images. Video search requires a YouTube API key. These workflows do not reproduce every screen of the separate ACE application exactly.
+
+### Career and profile
+
+| Feature | What you can do |
+| --- | --- |
+| Activity Feed | Filter and expand projects, courses, internships, hackathons and responsibilities. Add entries manually or import them. |
+| GitHub import | Enter a username or public repository URL, select repositories and add them as projects. Imported links appear in the resume. |
+| Certificate import | Review the draft created from the filename and add a course entry to the feed. The current screen does not extract certificate contents. |
+| Resume Builder | Choose sections, review project and experience bullets, request rewrites and print the resume to PDF. The PDF uses the profile photo when available. |
+| Portfolio | Preview profile sections, change their order and visibility, and print the preview. The publish control currently updates the preview state; it does not host a public site. |
+| Career suggestions | Request recommendations using profile and activity information. Add suggested goals to the feed. |
+| Skill Gap Radar | Compare study and profile evidence with a sample of recent job listings. Review coverage and add suggested projects to the planner. |
+| Opportunities | Browse course and hackathon sources when available. Listing availability depends on the external source. |
+| Profile and settings | Edit academic details, skills, links and photo. Select a displayed subscription plan and export a profile PDF. Payment collection and automatic renewal are not implemented. |
+| Reminders | Add or remove reminders and change the displayed notification and sound preferences. |
+
+## Technology stack
+
+| Layer | Technology |
+| --- | --- |
+| Interface | React 19, React Router 7, Vite 8, Tailwind CSS, Lucide React, Framer Motion |
+| API | Python 3.12, FastAPI, Uvicorn, Pydantic |
+| Data | SQLAlchemy asyncio, asyncpg, PostgreSQL or Neon, SQLite with aiosqlite for local use |
+| Documents | pypdf, PyMuPDF for scanned PDF rendering, Python document parsing |
+| AI | Gemini first, with OpenRouter as the fallback for generated study content, feedback and career suggestions |
+| External data | GitHub public repositories, Jobicy listing sample, configured Brabble and course sources, YouTube search |
+| Export | Browser print dialog for resume and portfolio PDFs |
+| Hosting | Vercel frontend and Python Function, optional Neon PostgreSQL |
 
 ## Run locally
 
-Run the frontend and backend in separate terminals from the repository root.
+Install Node.js compatible with Vite 8, npm and Python 3.12. Run commands from the repository root.
 
-Clone the GitHub repository and enter its project directory first:
-
-```bash
-git clone <repository-url>
-cd <repository-directory>
-```
-
-### 1. Install frontend dependencies
-
-```bash
-npm install
-```
-
-### 2. Create a Python environment and install backend dependencies
-
-**Windows PowerShell:**
+### 1. Install dependencies
 
 ```powershell
+npm install
 py -3.12 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-pip install -r backend/requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt
 ```
 
-If PowerShell blocks environment activation, use Command Prompt:
+On macOS or Linux, use `python3.12 -m venv .venv` and `.venv/bin/python -m pip install -r backend/requirements.txt`.
 
-```bat
-py -3.12 -m venv .venv
-.venv\Scripts\activate.bat
-python -m pip install --upgrade pip
-pip install -r backend/requirements.txt
+### 2. Configure application services
+
+Copy [the example settings](.env.example) to a local `.env` if you do not already have one. Keep your existing settings when updating the file. See [Environment settings](#environment-settings) for optional provider values.
+
+### 3. Start the API
+
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn backend.app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-**macOS/Linux:**
+On macOS or Linux, use `.venv/bin/python` in place of the Windows Python path. The API health endpoint is [http://127.0.0.1:8000/api/health](http://127.0.0.1:8000/api/health) and the API documentation is [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).
 
-```bash
-python3.12 -m venv .venv
-source .venv/bin/activate
-python -m pip install --upgrade pip
-pip install -r backend/requirements.txt
-```
-
-### 3. Configure the backend
-
-Create a `.env` file in the repository root only if you want to set optional provider keys or override defaults. The backend uses SQLite automatically if `DATABASE_URL` is omitted. For local AI or live hackathons, add the relevant values:
-
-```dotenv
-# Optional: enable AI features
-OPENROUTER_API_KEY=your_openrouter_key
-
-# Optional: enable live hackathon listings
-BRABBLE_API_KEY=your_brabble_key
-
-# Optional locally; replace with a long random value outside development
-SECRET_KEY=your_long_random_secret
-```
-
-Replace each `your_...` placeholder with a real value, or omit/comment out an optional key you do not use. Do not commit `.env`; it is ignored by Git. See [Environment variables](#environment-variables) for PostgreSQL and deployment settings.
-
-### 4. Start the backend
-
-With the Python environment active:
-
-```bash
-python -m uvicorn backend.app.main:app --reload --host 127.0.0.1 --port 8000
-```
-
-The API is available at `http://127.0.0.1:8000`. Interactive API documentation is at [`http://127.0.0.1:8000/docs`](http://127.0.0.1:8000/docs). Check database connectivity at [`http://127.0.0.1:8000/api/health`](http://127.0.0.1:8000/api/health).
-
-### 5. Start the frontend
+### 4. Start the frontend
 
 In a second terminal:
 
-```bash
+```powershell
 npm run dev
 ```
 
-Open [`http://localhost:5173`](http://localhost:5173). Vite proxies `/api` requests to the local FastAPI server at `127.0.0.1:8000`; keep both processes running while developing.
+Open [http://localhost:5173](http://localhost:5173). Vite proxies `/api` to the local API on port 8000.
 
-### 6. Create a production build locally
+### 5. Build
 
-```bash
+```powershell
 npm run build
 ```
 
-To serve the generated frontend build locally:
+`npm run preview` serves the built frontend. API requests still need a running backend.
 
-```bash
-npm run preview
-```
+## Environment settings
 
-## Environment variables
+These settings describe application services. Existing values in your local `.env` are preserved.
 
-Set these in the repository-root `.env` for local use and in your hosting provider’s environment settings for deployment. Never place server-side API keys in frontend variables such as `VITE_*`.
-
-| Variable | Required? | Purpose |
-| --- | --- | --- |
-| `DATABASE_URL` | Production: yes | SQLAlchemy database URL. Use a durable PostgreSQL URL for Vercel. The app adapts `postgresql://` URLs to its async `asyncpg` driver. Locally, it defaults to `sqlite+aiosqlite:///./unipilot.db`. |
-| `POSTGRES_URL` | Alternative | Used as a fallback when `DATABASE_URL` is empty. `DATABASE_URL` takes precedence. |
-| `SECRET_KEY` | Production: yes | Signs JWT access tokens. The code includes a development fallback; replace it with a long random secret in hosted environments. |
-| `OPENROUTER_API_KEY` | Optional | Enables server-side OpenRouter requests for AI chat, notes, and career learning suggestions. Without it, AI-backed suggestions are unavailable or fall back to existing local UI behavior. |
-| `BRABBLE_API_KEY` | Optional | Enables the configured live hackathon listings source. |
-| `BACKEND_CORS_ORIGINS` | Optional | Overrides the backend’s default CORS origins. Configure as a JSON list if needed, for example `["https://your-domain.example"]`. |
-
-The Neon CLI may add connection or branch metadata such as `DATABASE_URL_UNPOOLED`, `NEON_BRANCH`, or `NEON_BRANCH_ID`. The app’s connection code reads `DATABASE_URL` (or the `POSTGRES_URL` fallback); it does not require the extra Neon metadata variables. For serverless production, use the connection string intended for application/runtime connections, and keep it private.
-
-Generate a random signing key locally with:
-
-```bash
-python -c "import secrets; print(secrets.token_urlsafe(48))"
-```
-
-Copy the output into `SECRET_KEY` in your private environment configuration. Do not publish the generated value.
-
-## Application routes
-
-| Route | Description |
+| Variable | Status and purpose |
 | --- | --- |
-| `/` | Public marketing landing page |
-| `/auth` | Registration and sign-in |
-| `/onboarding` | Academic setup |
-| `/dashboard` | Student dashboard |
-| `/chat` | Academic copilot chat |
-| `/notes` | Notes, summaries, flashcards, quizzes, and syllabus upload |
-| `/attendance` | Attendance records and calculations |
-| `/planner` | Study planner and Exam Panic Mode |
-| `/timetable` | Timetable and Skill Gap Radar |
-| `/feed` | Activity feed |
-| `/add-achievement` | Add a course, project, internship, or achievement |
-| `/import` | GitHub and certificate import tools |
-| `/resume` | Resume editor and PDF export |
-| `/portfolio` | Portfolio builder |
-| `/reminders` | Reminders |
-| `/profile` | Profile and subscription settings |
-| `/admin` | Admin interface |
+| `DATABASE_URL` | PostgreSQL connection URL for hosted data. Local development defaults to SQLite when no database URL is supplied. |
+| `POSTGRES_URL` | Optional alternative used when `DATABASE_URL` is empty. |
+| `GEMINI_API_KEY` | Primary AI provider for generated content, feedback and image tasks. |
+| `GEMINI_MODEL` | Gemini model name. The default is `gemini-2.5-flash`. |
+| `OPENROUTER_API_KEY` | Backup AI provider when Gemini fails or returns unusable structured output. Either provider can be used alone. |
+| `BRABBLE_API_KEY` | Enables the configured live hackathon source. |
+| `YOUTUBE_API_KEY` | Enables topic video search. A blank value leaves the search integration unavailable. |
+| `PROJECT_NAME` | API display name. The example contains the current default. |
+| `VERSION` | API version display. The example contains the current default. |
+| `API_V1_STR` | API prefix. The current frontend expects `/api`. |
 
-Most workspace routes require authentication. The backend API is mounted under `/api`; `/api/health` checks database connectivity and `/docs` exposes the FastAPI documentation.
+The Neon CLI may also write branch metadata such as `NEON_BRANCH` and `NEON_BRANCH_ID`. The application uses the database URL for its runtime connection. Existing Firebase variables are not read by the current FastAPI configuration.
 
-## External services and data
+For deployment, configure the application settings in the hosting project and redeploy after changes. Provider credentials belong in the backend environment.
 
-- **OpenRouter:** AI requests are made from the backend, not directly from the browser. A user’s course, target role, interests, selected profile skills, subjects, and note titles may be sent for career course suggestions when they submit a skill-gap analysis. Syllabus text is used by the backend for skill matching and is not included in that OpenRouter prompt. Notes content can be sent to OpenRouter when the user explicitly requests AI summaries, flashcards, or a quiz.
-- **Jobicy:** Skill demand counts are derived from a recent remote APAC engineering listing sample. This sample does not measure the number of workers with a skill, nor does it support a claim that “nobody” has a skill.
-- **Brabble:** The configured live hackathon source requires `BRABBLE_API_KEY`.
-- **ITDrills:** The opportunities component fetches its public course catalog without an app API key.
-- **GitHub:** Import is intended for public repository information. Do not put GitHub credentials in frontend code.
-- **Local browser storage:** Uploaded note text, planner state, flashcards, and some profile/session state are stored in the browser’s `localStorage`. They are local to that browser and are not automatically synchronized between devices.
+## Deploy on Vercel
 
-The registration and settings screens display plans: 1 month (₹299), 3 months (₹799), and 1 year (₹2,999). The application does not implement a payment processor or automatic renewal in this repository; plan selection is display/profile data only.
+1. Import the repository root into Vercel.
+2. Use `npm run build` for the frontend build and `dist` for the output directory.
+3. Configure the production PostgreSQL connection and any provider settings used by your deployment.
+4. Deploy. The repository routes API requests to [api/index.py](api/index.py) and frontend routes to the Vite output.
+5. Open `/api/health` on the deployed domain. Confirm the response identifies PostgreSQL, then open the app and check account persistence.
 
-## Deploy to Vercel with Neon
+See [VERCEL_DEPLOY.md](VERCEL_DEPLOY.md) for the project deployment checklist.
 
-The repository is configured to build the Vite frontend and deploy the FastAPI backend as a Vercel Python Function at `api/index.py`. The `vercel.json` file routes `/api/*` to that function and sends other paths to the frontend for client-side routing.
+## Data and service dependencies
 
-### 1. Provision PostgreSQL
+- Account, attendance, activity and LearnRevision workspace records use the backend database. The LearnRevision workspace also keeps a browser copy.
+- Timetable, Smart Planner, some notes and quiz state use browser storage. Their synchronization depends on the feature.
+- AI requests can include the selected topic, source text or the submitted answer. Gemini is tried first. If it fails, the backend can send the same request to OpenRouter. Diagram checks and scanned document transcription require an image capable model.
+- Scanned PDFs are limited to 12 pages per transcription request. Extracted text is capped at 50,000 characters.
+- Career coverage is an estimate from a listing sample and the evidence supplied. It does not measure the number of workers with a skill.
+- GitHub imports use public repository data. Video search requires YouTube availability. External listings can change or be unavailable.
 
-Create a Neon PostgreSQL project and branch, or use an existing Neon database. Copy its application connection string. Keep the URL private; it contains database credentials. The backend uses SQLAlchemy’s async PostgreSQL driver (`asyncpg`).
-
-### 2. Import the repository into Vercel
-
-Import the Git repository into Vercel. Use the repository root as the project root. The checked-in configuration specifies:
-
-- Build command: `npm run build`
-- Output directory: `dist`
-- API function: `api/index.py`
-
-Do not set a separate `VITE_API_URL`; the frontend uses same-origin `/api` requests.
-
-### 3. Set Vercel environment variables
-
-In **Project Settings → Environment Variables**, add at least:
-
-| Variable | Value |
-| --- | --- |
-| `DATABASE_URL` | Neon PostgreSQL application connection string |
-| `SECRET_KEY` | A newly generated random signing secret |
-| `OPENROUTER_API_KEY` | Optional; needed for OpenRouter-powered features |
-| `BRABBLE_API_KEY` | Optional; needed for the configured live hackathon source |
-
-Set variables for the environments where you plan to deploy (Production and, if used, Preview). Do not use SQLite for a Vercel deployment: function storage is ephemeral. `POSTGRES_URL` is accepted as a fallback, but use `DATABASE_URL` for clarity.
-
-### 4. Deploy and verify
-
-Deploy from Vercel or use the Vercel CLI:
-
-```bash
-npm install
-npm run build
-npx vercel
-```
-
-After deployment, open:
+## Project structure
 
 ```text
-https://YOUR_DEPLOYMENT.vercel.app/api/health
+api/                       Vercel entry point
+backend/app/core/          Application settings and database setup
+backend/app/models/        Database models
+backend/app/routers/       FastAPI routes
+backend/app/services/      AI, import and data services
+backend/requirements.txt   Python dependencies for local development
+src/components/            Shared UI and career widgets
+src/context/               Shared app and theme state
+src/layouts/               Workspace layout
+src/pages/                 Route screens
+src/services/api.js        Frontend API client
+src/utils/                 PDF and other helpers
+public/                    Static assets
+WORKFLOW.md                Linked request and button maps
+neon.ts                    Neon project configuration
+vercel.json                Hosting routes
 ```
-
-The response should contain `"status":"healthy"` and `"database":"postgresql"`. Then register an account and log out/in to confirm that account data persists. For function errors, inspect the deployment’s Vercel function logs and check that `DATABASE_URL` is a valid PostgreSQL URL and that all required environment variables were configured before the last deployment.
-
-See [VERCEL_DEPLOY.md](VERCEL_DEPLOY.md) for the shorter deployment checklist.
 
 ## Troubleshooting
 
-### Frontend loads, but API calls fail locally
-
-Make sure the backend is running on `127.0.0.1:8000`. The Vite proxy target is defined in `vite.config.js`. Check the backend terminal and `/api/health`.
-
-### `DATABASE_URL` is invalid or the database is unreachable
-
-- Use the PostgreSQL connection string copied from Neon, including its username, password, host, and database name.
-- Keep the string in Vercel environment settings or local `.env`, not in source code.
-- Set `DATABASE_URL`, not an unrelated frontend variable. The app converts standard `postgresql://` and `postgres://` URLs to `postgresql+asyncpg` internally and handles Neon’s `sslmode` query setting.
-- Redeploy after changing Vercel environment variables.
-
-### Vercel reports a missing `greenlet` module
-
-The backend requirements use `sqlalchemy[asyncio]`, which installs SQLAlchemy’s asyncio dependency. Confirm that Vercel is using the repository’s `requirements.txt` and redeploy after dependency changes.
-
-### AI suggestions are empty or unavailable
-
-Check that `OPENROUTER_API_KEY` is set on the backend hosting environment and redeploy. OpenRouter model availability or rate limits can also prevent a response. The career radar only makes listing-based estimates when the external listing source responds.
-
-### A PDF upload has no extracted text
-
-The backend extracts selectable text from PDF files. Scanned/image-only PDFs need OCR before the notes and panic-planning features can use their contents.
-
-## Project layout
-
-```text
-.
-├── api/
-│   └── index.py                 # Vercel FastAPI entry point
-├── backend/
-│   ├── app/
-│   │   ├── core/                # Settings, auth, database
-│   │   ├── models/              # SQLAlchemy models
-│   │   ├── routers/             # FastAPI endpoints
-│   │   └── services/            # AI, import, and parsing services
-│   └── requirements.txt         # Python dependencies
-├── public/                      # Static assets and logo
-├── src/
-│   ├── components/              # Shared React components
-│   ├── context/                 # App and theme state
-│   ├── layouts/                 # Authenticated app shell
-│   ├── pages/                   # Route-level screens
-│   └── services/api.js          # Frontend API client
-├── neon.ts                      # Neon project/service configuration
-├── vercel.json                  # Frontend and API routing/build config
-└── package.json                 # Frontend scripts and dependencies
-```
-
-## Available scripts
-
-| Command | Description |
+| Symptom | Where to check |
 | --- | --- |
-| `npm run dev` | Start the Vite development server |
-| `npm run build` | Create a production frontend build in `dist/` |
-| `npm run preview` | Preview the built frontend locally |
+| Frontend loads without API data | Confirm the API is running on port 8000 and open `/api/health`. |
+| Hosted data does not persist | Check the database connection used by the deployment and the health response. |
+| AI content is unavailable | Check Gemini and OpenRouter availability. Both providers can return errors or rate limits. Some models do not accept images. |
+| Video search is unavailable | Confirm the backend has a YouTube API key and the provider is responding. |
+| Scanned document import fails | Check image model availability. Split scanned PDFs into files of at most 12 pages. |
+| Browser cannot open PDF preview | Allow the print window and select Save as PDF in the print dialog. |
+| No live opportunities | Check the corresponding provider and refresh the listing. |
+
+## Scripts
+
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start Vite |
+| `npm run build` | Build the frontend |
+| `npm run preview` | Preview the built frontend |
 | `npm run lint` | Run Oxlint |
-| `python -m uvicorn backend.app.main:app --reload --host 127.0.0.1 --port 8000` | Start the FastAPI backend in development |
 
-## Security notes
-
-- Never commit `.env`, database URLs, signing secrets, or provider API keys.
-- Keep provider keys on the backend; do not add them to Vite client variables.
-- Replace the development JWT `SECRET_KEY` before deploying.
-- Use PostgreSQL for deployed accounts and other durable backend records.
-- User-uploaded syllabus text is handled by the backend for extraction and analysis. Review the external-service notes above before enabling AI features for real student data.
+For button handlers, API calls, storage and return paths, use [WORKFLOW.md](WORKFLOW.md).

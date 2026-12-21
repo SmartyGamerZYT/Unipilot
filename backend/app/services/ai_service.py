@@ -1,10 +1,10 @@
 """
-UniPilot AI Service — OpenRouter client using its free-model router first.
+UniPilot AI Service — Gemini with OpenRouter fallback.
 """
 import json
 import math
 import re
-from typing import List, Dict, Any, Optional
+from typing import List, Dict, Any, Optional, Callable
 
 import httpx
 
@@ -70,6 +70,67 @@ async def _post_with_error(model: str, messages: List[Dict], api_key: str,
     return None, None
 
 
+async def _gemini_post(messages: List[Dict], max_tokens: int, temperature: float) -> str:
+    from backend.app.core.config import settings
+    if not settings.GEMINI_API_KEY:
+        return ""
+    model = settings.GEMINI_MODEL.removeprefix("models/")
+    if not re.fullmatch(r"[a-zA-Z0-9._-]+", model):
+        return ""
+    system_parts, contents = [], []
+    for message in messages:
+        content = message.get("content", "")
+        parts = []
+        if isinstance(content, str):
+            parts.append({"text": content})
+        elif isinstance(content, list):
+            for item in content:
+                if not isinstance(item, dict):
+                    continue
+                if item.get("type") == "text" and isinstance(item.get("text"), str):
+                    parts.append({"text": item["text"]})
+                elif item.get("type") == "image_url":
+                    url = item.get("image_url", {}).get("url", "")
+                    match = re.fullmatch(r"data:(image/[a-zA-Z0-9.+-]+);base64,(.+)", url, re.DOTALL)
+                    if not match:
+                        return ""
+                    parts.append({"inlineData": {"mimeType": match[1], "data": match[2]}})
+        if not parts:
+            continue
+        if message.get("role") == "system":
+            system_parts.extend(parts)
+            continue
+        role = "model" if message.get("role") == "assistant" else "user"
+        if contents and contents[-1]["role"] == role:
+            contents[-1]["parts"].extend(parts)
+        else:
+            contents.append({"role": role, "parts": parts})
+    payload = {"contents": contents, "generationConfig": {"maxOutputTokens": max_tokens, "temperature": temperature}}
+    if model == "gemini-2.5-flash":
+        payload["generationConfig"]["thinkingConfig"] = {"thinkingBudget": 0}
+    if system_parts:
+        payload["systemInstruction"] = {"parts": system_parts}
+    try:
+        async with httpx.AsyncClient(timeout=18.0) as client:
+            response = await client.post(
+                f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+                headers={"x-goog-api-key": settings.GEMINI_API_KEY}, json=payload,
+            )
+        if response.status_code != 200:
+            print(f">> [Gemini] HTTP {response.status_code}; trying fallback.")
+            return ""
+        candidates = response.json().get("candidates", [])
+        if not candidates:
+            return ""
+        if candidates[0].get("finishReason") not in (None, "STOP"):
+            return ""
+        parts = candidates[0].get("content", {}).get("parts", [])
+        return "".join(part.get("text", "") for part in parts if isinstance(part, dict) and not part.get("thought")).strip()
+    except (httpx.HTTPError, ValueError, TypeError, KeyError):
+        print(">> [Gemini] Request failed; trying fallback.")
+        return ""
+
+
 class OpenRouterRateLimitError(Exception):
     """An AI request could not be completed because OpenRouter rate-limited it."""
 
@@ -80,27 +141,42 @@ async def ask_ai(
     max_tokens: int = 1024,
     temperature: float = 0.7,
     history: Optional[List[Dict]] = None,
+    raise_rate_limit: bool = False,
+    validator: Optional[Callable[[Any], bool]] = None,
 ) -> str:
     """
-    Send a prompt to OpenRouter and return the text reply.
-    Falls back to the secondary model if the primary fails.
-    Returns an empty string if both fail or no API key is set.
+    Try Gemini, then OpenRouter if the response is unavailable or invalid.
+    Return an empty string when neither provider produces usable output.
     """
-    api_key = _get_key()
-    if not api_key:
-        print(">> [AI] OPENROUTER_API_KEY not set — returning empty reply.")
-        return ""
-
     messages = [{"role": "system", "content": system_prompt}]
     if history:
         messages.extend(history)
     messages.append({"role": "user", "content": user_prompt})
 
-    # Try each available free model in order
+    expects_json = "json" in system_prompt.lower()
+    def usable(text):
+        if not text:
+            return False
+        if expects_json or validator:
+            parsed = _extract_json_payload(text)
+            return isinstance(parsed, (dict, list)) and (validator is None or validator(parsed))
+        return True
+
+    result = await _gemini_post(messages, max_tokens, temperature)
+    if usable(result):
+        return result
+
+    api_key = _get_key()
+    if not api_key:
+        return ""
+    rate_limited = False
     for model in FREE_MODELS:
-        result = await _post(model, messages, api_key, max_tokens, temperature)
-        if result:
+        result, error = await _post_with_error(model, messages, api_key, max_tokens, temperature)
+        rate_limited = rate_limited or bool(error and error.get("status") == 429)
+        if usable(result):
             return result
+    if raise_rate_limit and rate_limited:
+        raise OpenRouterRateLimitError("Gemini and OpenRouter could not complete the request. OpenRouter rate-limited it. Try again later.")
 
     return ""
 
@@ -564,22 +640,15 @@ async def generate_quiz(doc_title: str, subject: str, count: int = 5, content: s
     system = QUIZ_SYSTEM.format(count=count)
     prompt = f'Document: "{doc_title}"\nSubject: {subject}\nSource text:\n{content[:14000]}\n\nGenerate {count} quiz questions JSON array grounded in this source text.'
 
-    api_key = _get_key()
-    if not api_key:
-        return []
-    messages = [{"role": "system", "content": system}, {"role": "user", "content": prompt}]
-    raw = None
-    last_error = None
-    for model in FREE_MODELS:
-        raw, last_error = await _post_with_error(model, messages, api_key, max_tokens=1500, temperature=0.5)
-        if raw:
-            break
-
-    if not raw and last_error and last_error.get("status") == 429:
-        free_limit = "free-models-per-day" in last_error.get("message", "")
-        if free_limit:
-            raise OpenRouterRateLimitError("OpenRouter's free daily request limit has been reached. Wait for it to reset or add credits. A local practice quiz is shown below.")
-        raise OpenRouterRateLimitError("OpenRouter temporarily rate-limited this request. Please try again shortly. A local practice quiz is shown below.")
+    def valid_quiz(data):
+        questions = data.get("questions", []) if isinstance(data, dict) else data
+        return isinstance(questions, list) and any(
+            isinstance(q, dict) and isinstance(q.get("question"), str)
+            and isinstance(q.get("options"), list) and len(q["options"]) >= 2
+            and ("correct" in q or "correct_index" in q) for q in questions
+        )
+    raw = await ask_ai(system, prompt, max_tokens=1500, temperature=0.5,
+                       raise_rate_limit=True, validator=valid_quiz)
 
     if not raw:
         return []

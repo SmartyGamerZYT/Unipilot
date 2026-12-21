@@ -17,7 +17,10 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7  # 7 days
 
     # OpenRouter AI (free models) - reads from .env
+    GEMINI_API_KEY: str = ""
+    GEMINI_MODEL: str = "gemini-2.5-flash"
     OPENROUTER_API_KEY: str = ""
+    YOUTUBE_API_KEY: str = ""
     BRABBLE_API_KEY: str = ""
 
     # Local development uses SQLite. Vercel deployments must set DATABASE_URL
