@@ -11,7 +11,7 @@ const ACCOUNT_PROFILES = {
     label: 'Student',
     subtitle: 'Academic, Exams & Campus Life',
     description: 'Tailored for undergraduate & graduate students managing coursework, exams, sleep, and peer dynamics.',
-    icon: '🎓',
+    icon: 'S',
     color: '#06b6d4', // Cyan
     gradient: 'linear-gradient(135deg, rgba(6, 182, 212, 0.2), rgba(139, 92, 246, 0.2))',
     screenerTitle: 'Student Academic & Exam Stress Index',
@@ -30,7 +30,7 @@ const ACCOUNT_PROFILES = {
     label: 'Teacher / Educator',
     subtitle: 'Classroom, Grading & Educator Burnout',
     description: 'Designed for primary, secondary, and higher-ed educators handling classroom management and administrative burdens.',
-    icon: '👩‍🏫',
+    icon: 'E',
     color: '#8b5cf6', // Purple
     gradient: 'linear-gradient(135deg, rgba(139, 92, 246, 0.2), rgba(236, 72, 153, 0.2))',
     screenerTitle: 'Educator Burnout & Secondary Trauma Screener',
@@ -49,7 +49,7 @@ const ACCOUNT_PROFILES = {
     label: 'Doctor / Healthcare Provider',
     subtitle: 'Medical Shifts, Patient Care & Critical Decisions',
     description: 'Built for physicians, nurses, and clinicians managing high-stakes patient care and intense shifts.',
-    icon: '🩺',
+    icon: 'H',
     color: '#ef4444', // Red/Rose
     gradient: 'linear-gradient(135deg, rgba(239, 68, 68, 0.2), rgba(249, 115, 22, 0.2))',
     screenerTitle: 'Medical Shift & Compassion Strain Index',
@@ -68,7 +68,7 @@ const ACCOUNT_PROFILES = {
     label: 'Counselor / Therapist',
     subtitle: 'Caseload Overwhelm & Vicarious Trauma',
     description: 'Tailored for psychological counselors, social workers, and therapists handling client emotional loads.',
-    icon: '🧠',
+    icon: 'C',
     color: '#ec4899', // Pink
     gradient: 'linear-gradient(135deg, rgba(236, 72, 153, 0.2), rgba(139, 92, 246, 0.2))',
     screenerTitle: 'Vicarious Trauma & Caseload Overwhelm Assessment',
@@ -87,7 +87,7 @@ const ACCOUNT_PROFILES = {
     label: 'Parent / Caregiver',
     subtitle: 'Family Caregiving, Child Behavior & Home Balance',
     description: 'Designed for parents and guardians managing child development, family logistics, and caregiver strain.',
-    icon: '👨‍👩‍👧',
+    icon: 'P',
     color: '#f59e0b', // Amber
     gradient: 'linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(16, 185, 129, 0.2))',
     screenerTitle: 'Parental Caregiver & Family Balance Scale',
@@ -106,7 +106,7 @@ const ACCOUNT_PROFILES = {
     label: 'Administrator / Executive',
     subtitle: 'Leadership, Institutional Crisis & Resource Allocation',
     description: 'For academic principals, university deans, clinical directors, and organizational leaders.',
-    icon: '🏛️',
+    icon: 'I',
     color: '#3b82f6', // Blue
     gradient: 'linear-gradient(135deg, rgba(59, 130, 246, 0.2), rgba(6, 182, 212, 0.2))',
     screenerTitle: 'Executive Strain & Leadership Load Screener',
@@ -125,7 +125,7 @@ const ACCOUNT_PROFILES = {
     label: 'Other / General Public',
     subtitle: 'General Life Balance, Mood & Daily Stress',
     description: 'General screening for individuals seeking a comprehensive check-in on stress, mood, and daily well-being.',
-    icon: '🌐',
+    icon: 'A',
     color: '#10b981', // Emerald
     gradient: 'linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(6, 182, 212, 0.2))',
     screenerTitle: 'General Life Stress & Well-Being Inventory',
@@ -310,7 +310,7 @@ class ScreenersManager {
           <h4 class="profile-title">${profile.label}</h4>
           <p class="profile-subtitle">${profile.subtitle}</p>
           <div class="profile-check-indicator">
-            <span>${isActive ? '✓ Selected' : 'Select Profile'}</span>
+            <span>${isActive ? 'Selected' : 'Select Profile'}</span>
           </div>
         </button>
       `;
@@ -453,8 +453,8 @@ class ScreenersManager {
             <span class="q-number">${qIdx + 1}</span>
             <div class="q-text">
               ${qText}
-              ${isItem9 ? '<span class="q-badge danger">⚠️ Safety Monitored</span>' : ''}
-              ${isReverse ? '<span class="q-badge reverse">🔄 Reverse-Scored Positive Item</span>' : ''}
+              ${isItem9 ? '<span class="q-badge danger">Safety Monitored</span>' : ''}
+              ${isReverse ? '<span class="q-badge reverse">Reverse-Scored Positive Item</span>' : ''}
             </div>
           </div>
           <div class="options-grid">

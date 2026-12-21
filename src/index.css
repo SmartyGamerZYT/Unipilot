@@ -295,5 +295,39 @@ html,body,#root,aside,header,nav,main,section,article,.glass-card,.glass-panel,.
 @keyframes marketing-card-in { from { opacity:0; transform:translateY(16px) scale(.985); } to { opacity:1; transform:translateY(0) scale(1); } }
 @keyframes marketing-float { 0%,100% { translate:0 0; } 50% { translate:0 -6px; } }
 .marketing-feature:nth-child(2) { animation-delay:80ms; }.marketing-feature:nth-child(3) { animation-delay:160ms; }
-@media(prefers-reduced-motion:reduce) { .marketing-preview-card,.marketing-note,.marketing-feature { animation:none !important; } }
+@media(prefers-reduced-motion:reduce) { .marketing-preview-card,.marketing-note,.marketing-feature,.up-fade-in,.up-card-pop { animation:none !important; transition:none !important; } }
+
+/* App-wide smooth transitions & study interaction animations */
+@keyframes up-fade-up {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes up-pop-in {
+  0% { opacity: 0; transform: scale(0.96); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes up-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+
+main > * {
+  animation: up-fade-up 340ms cubic-bezier(.2,.8,.2,1) both;
+}
+.up-fade-in {
+  animation: up-fade-up 280ms cubic-bezier(.2,.8,.2,1) both;
+}
+.up-card-pop {
+  animation: up-pop-in 260ms cubic-bezier(.2,.8,.2,1) both;
+}
+.up-wrong-shake {
+  animation: up-shake 260ms ease-in-out;
+}
+.flip-card {
+  transition: transform 220ms ease, box-shadow 220ms ease;
+}
+.flip-card:hover {
+  transform: translateY(-3px);
+}
 @media(max-width:640px) { .marketing-title { font-size:clamp(3.3rem,16vw,5rem); } .marketing-visual { min-height:330px; } .marketing-preview-card { padding:24px; } .marketing-note-top { right:-2px; top:9%; } .marketing-note-bottom { left:-2px; bottom:7%; } .marketing-career-card { align-items:flex-start; flex-direction:column; padding:22px; } }

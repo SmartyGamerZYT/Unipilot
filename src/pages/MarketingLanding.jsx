@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, ArrowUpRight, BookOpenCheck, CalendarDays, Compass, GraduationCap, Sparkles, Target } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, BookOpenCheck, CalendarDays, Compass, GraduationCap, Mail, Phone, Sparkles, Target } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import ThemeToggle from '../components/ThemeToggle';
 
@@ -58,7 +58,58 @@ export default function MarketingLanding() {
       <section id="career" className="mx-auto max-w-7xl px-6 pb-14 pt-4 lg:px-10">
         <div className="marketing-career-card"><div><p className="text-xs font-bold uppercase tracking-[.16em] text-emerald-900">Your syllabus to your next role</p><h2 className="mt-3 text-2xl font-semibold">Connect what you learn with what teams need.</h2></div><Link to="/auth" className="marketing-button">Create your account <ArrowRight className="h-4 w-4"/></Link></div>
       </section>
-      <footer className="mx-auto max-w-7xl border-t border-stone-200 px-6 py-6 text-xs text-slate-500 lg:px-10">UniPilot · A calmer way to plan, learn, and grow.</footer>
+      <footer className="mx-auto max-w-7xl border-t border-stone-200 px-6 py-10 text-sm text-slate-600 lg:px-10">
+        <div className="grid gap-8 md:grid-cols-3">
+          {/* Brand */}
+          <div className="space-y-3">
+            <div className="flex items-center gap-2.5">
+              <img src="/unipilot-logo.jpg" alt="" className="h-9 w-9 rounded-full object-cover" />
+              <span className="text-base font-bold text-slate-900">UniPilot</span>
+            </div>
+            <p className="text-xs leading-relaxed text-slate-600">
+              A calmer way to plan, learn, and grow.
+            </p>
+          </div>
+
+          {/* About Us */}
+          <div className="space-y-2.5" id="about">
+            <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-emerald-900">About Us</h3>
+            <p className="text-xs leading-relaxed text-slate-600">
+              UniPilot is an all-in-one academic and career companion built for students. It brings together smart
+              study planning, timetables, attendance tracking, AI notes &amp; doubt solving, focus monitoring,
+              customizable resumes, and a one-click portfolio website in a single workspace.
+            </p>
+          </div>
+
+          {/* Contact Us */}
+          <div className="space-y-2.5" id="contact">
+            <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-emerald-900">Contact Us</h3>
+            <ul className="space-y-2 text-xs text-slate-600">
+              <li className="flex items-center gap-2">
+                <Mail className="h-3.5 w-3.5 shrink-0 text-emerald-800" />
+                <a href="mailto:kshitijpawar33@gmail.com" className="hover:text-emerald-900 hover:underline">
+                  kshitijpawar33@gmail.com
+                </a>
+              </li>
+              <li className="flex items-center gap-2">
+                <Phone className="h-3.5 w-3.5 shrink-0 text-emerald-800" />
+                <a href="tel:+917304075759" className="hover:text-emerald-900 hover:underline">
+                  +91 7304075759
+                </a>
+              </li>
+              <li className="flex items-center gap-2">
+                <span className="font-semibold text-slate-700">Instagram:</span>
+                <span></span>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div className="mt-8 flex flex-col items-center justify-between gap-2 border-t border-stone-200 pt-5 text-xs text-slate-500 sm:flex-row">
+          <p>© {new Date().getFullYear()} UniPilot. All rights reserved.</p>
+          <p>Built for students.</p>
+        </div>
+      </footer>
     </main>
   );
 }

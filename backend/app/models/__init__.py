@@ -5,6 +5,9 @@ from backend.app.models.planner import StudyTask
 from backend.app.models.notes import NoteDocument
 from backend.app.models.learning_workspace import LearningWorkspace
 from backend.app.models.workspace_record import WorkspaceRecord
+from backend.app.models.subscription import SubscriptionRequest
+from backend.app.models.portfolio import PublishedPortfolio
+from backend.app.models.battle import BattleRoom
 
 __all__ = [
     "User",
@@ -15,4 +18,7 @@ __all__ = [
     "NoteDocument",
     "LearningWorkspace",
     "WorkspaceRecord",
+    "SubscriptionRequest",
+    "PublishedPortfolio",
+    "BattleRoom",
 ]

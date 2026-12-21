@@ -64,74 +64,7 @@ export default function Planner() {
   const [editingTaskId, setEditingTaskId] = useState(null);
   const [taskForm, setTaskForm] = useState({ title: '', subject: '', type: 'Study Block', day: 'Mon', time: '4:00 PM - 5:00 PM', priority: 'This Week', reason: '' });
 
-  const [studyPlan, setStudyPlan] = useState([
-    {
-      id: 'plan-1',
-      title: 'Distributed Systems: Raft Leader Election State Machine',
-      type: 'Study Block',
-      subject: 'CS 301',
-      date: 'Today, 4:00 PM - 5:30 PM',
-      day: 'Mon',
-      priority: 'Urgent',
-      completed: false,
-      reason: 'Midterm scheduled in 6 days'
-    },
-    {
-      id: 'plan-2',
-      title: 'DBMS: B+ Tree Range Queries & Page Splitting implementation',
-      type: 'Assignment',
-      subject: 'CS 305',
-      date: 'Tomorrow, 2:00 PM - 4:00 PM',
-      day: 'Tue',
-      priority: 'Urgent',
-      completed: false,
-      reason: 'Homework 3 due Thursday'
-    },
-    {
-      id: 'plan-3',
-      title: 'AI: Review Attention Mechanism & Multi-Head Projections',
-      type: 'Flashcards',
-      subject: 'CS 312',
-      date: 'Wednesday, 6:00 PM - 7:00 PM',
-      day: 'Wed',
-      priority: 'This Week',
-      completed: true,
-      reason: 'Spaced repetition cadence'
-    },
-    {
-      id: 'plan-4',
-      title: 'Computer Networks: TCP Tahoe vs Reno Congestion Window analysis',
-      type: 'Study Block',
-      subject: 'CS 318',
-      date: 'Thursday, 3:00 PM - 5:00 PM',
-      day: 'Thu',
-      priority: 'This Week',
-      completed: false,
-      reason: 'Lab evaluation'
-    },
-    {
-      id: 'plan-5',
-      title: 'Midterm II: Distributed Operating Systems',
-      type: 'Exam',
-      subject: 'CS 301',
-      date: 'Friday, 10:00 AM - 12:00 PM',
-      day: 'Fri',
-      priority: 'Urgent',
-      completed: false,
-      reason: 'Official Examination'
-    },
-    {
-      id: 'plan-6',
-      title: 'Hackathon Submission Polish & Demo recording',
-      type: 'Extracurricular',
-      subject: 'HackMIT',
-      date: 'Saturday, 11:00 AM',
-      day: 'Sat',
-      priority: 'Later',
-      completed: false,
-      reason: 'Resume sync milestone'
-    }
-  ]);
+  const [studyPlan, setStudyPlan] = useState([]);
 
   useEffect(() => {
     try {

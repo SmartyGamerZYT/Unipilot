@@ -70,9 +70,13 @@ async def _post_with_error(model: str, messages: List[Dict], api_key: str,
     return None, None
 
 
+import time as _time
+_gemini_disabled_until: float = 0.0
+
 async def _gemini_post(messages: List[Dict], max_tokens: int, temperature: float) -> str:
+    global _gemini_disabled_until
     from backend.app.core.config import settings
-    if not settings.GEMINI_API_KEY:
+    if not settings.GEMINI_API_KEY or _time.time() < _gemini_disabled_until:
         return ""
     model = settings.GEMINI_MODEL.removeprefix("models/")
     if not re.fullmatch(r"[a-zA-Z0-9._-]+", model):
@@ -117,7 +121,11 @@ async def _gemini_post(messages: List[Dict], max_tokens: int, temperature: float
                 headers={"x-goog-api-key": settings.GEMINI_API_KEY}, json=payload,
             )
         if response.status_code != 200:
-            print(f">> [Gemini] HTTP {response.status_code}; trying fallback.")
+            if response.status_code in (401, 403):
+                _gemini_disabled_until = _time.time() + 600.0
+                print(f">> [Gemini] HTTP {response.status_code}; skipping Gemini for 10m and using OpenRouter.")
+            else:
+                print(f">> [Gemini] HTTP {response.status_code}; trying fallback.")
             return ""
         candidates = response.json().get("candidates", [])
         if not candidates:
@@ -692,7 +700,17 @@ async def generate_quiz(doc_title: str, subject: str, count: int = 5, content: s
 
 
 CAREER_GROWTH_SYSTEM = """\
-You are a practical career coach for engineering students. Use only the supplied profile and activity data. Do not invent employers, current events, credentials, or hiring statistics. Return one compact valid JSON object, no markdown, with these keys: readiness_score (integer 0-100, be conservative), profile_tier, strengths (up to 3 short strings), top_missing_skills (up to 3), recommended_internships (one object with role, target_companies, impact, skills_to_highlight), recommended_projects (one object with title, category, tech_stack, why_valuable, estimated_hours, difficulty), recommended_courses (one object with title, platform, focus, duration), recommended_hackathons (empty array unless a real event is supplied), career_roadmap_summary (one concise sentence). Keep every string under 18 words.
+You are a practical career coach for engineering students. Use only the supplied profile and activity data. Do not invent employers, current events, credentials, or hiring statistics. Return one compact valid JSON object, no markdown, with these exact keys:
+- readiness_score: integer 0-100 (conservative)
+- profile_tier: short string
+- strengths: JSON array of up to 3 short strings
+- top_missing_skills: JSON array of up to 3 short strings
+- recommended_internships: JSON array with 1 object { "role": "", "target_companies": "", "impact": "", "skills_to_highlight": [] }
+- recommended_projects: JSON array with 1 object { "title": "", "category": "", "tech_stack": "", "why_valuable": "", "estimated_hours": 16, "difficulty": "Intermediate" }
+- recommended_courses: JSON array with 1 object { "title": "", "platform": "", "focus": "", "duration": "" }
+- recommended_hackathons: JSON array (empty unless a real event is supplied)
+- career_roadmap_summary: one concise sentence
+Keep every string under 18 words. Return ONLY valid JSON.
 """
 
 async def generate_career_growth_recommendations(profile: dict, activities: list) -> dict:
@@ -730,6 +748,14 @@ async def generate_career_growth_recommendations(profile: dict, activities: list
             clean = json.JSONDecoder().raw_decode(clean[object_start:])[0]
         data = json.loads(clean) if isinstance(clean, str) else clean
         if isinstance(data, dict) and "readiness_score" in data and "recommended_projects" in data:
+            for arr_key in ("strengths", "top_missing_skills", "recommended_internships", "recommended_projects", "recommended_courses", "recommended_hackathons"):
+                val = data.get(arr_key)
+                if isinstance(val, dict):
+                    data[arr_key] = [val]
+                elif val is None:
+                    data[arr_key] = []
+                elif not isinstance(val, list):
+                    data[arr_key] = [val]
             data["ai_configured"] = True
             return data
     except Exception as e:
@@ -788,6 +814,5 @@ async def generate_career_growth_recommendations(profile: dict, activities: list
         }],
         "recommended_hackathons": [],
         "ai_configured": False,
-        "recommended_hackathons": [],
         "career_roadmap_summary": "AI is temporarily unavailable. Build one deployed project and document its results on your profile."
     }

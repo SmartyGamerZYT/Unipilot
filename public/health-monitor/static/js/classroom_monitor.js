@@ -445,7 +445,7 @@ class ClassroomMonitor {
         if (!this.phoneAlertPlayedForCurrentIncident) {
           this.playSoftChime();
           this.phoneAlertPlayedForCurrentIncident = true;
-          showToast('📱 Reminder: Please refocus on class material', 'error');
+          showToast('Reminder: Please refocus on class material', 'error');
         }
       }
     } else if (prevActivity === 'phone' && newActivity !== 'phone') {
@@ -485,7 +485,7 @@ class ClassroomMonitor {
       ctx.stroke();
 
       // Clean, human tag pill
-      const tagText = '📱 Mobile Phone';
+      const tagText = 'Mobile Phone';
       ctx.font = '600 12px Inter, sans-serif';
       const textWidth = ctx.measureText(tagText).width;
       const tagH = 22;
@@ -513,7 +513,7 @@ class ClassroomMonitor {
       this.drawRoundedRect(ctx, px, py, pw, ph, 10);
       ctx.stroke();
 
-      const label = this.currentActivity === 'focused' ? '✓ Student Focused' : '👁 Looking Away';
+      const label = this.currentActivity === 'focused' ? 'Student Focused' : 'Looking Away';
       ctx.font = '500 11px Inter, sans-serif';
       const tw = ctx.measureText(label).width;
       ctx.fillStyle = this.currentActivity === 'focused' ? 'rgba(16, 185, 129, 0.9)' : 'rgba(245, 158, 11, 0.9)';
@@ -546,39 +546,39 @@ class ClassroomMonitor {
 
     if (state === 'phone') {
       this.statusBanner?.classList.add('status-phone');
-      this.statusBadge.innerHTML = `<span class="badge-icon">📱</span> Mobile Phone in Use`;
+      this.statusBadge.innerHTML = `Mobile Phone in Use`;
       this.statusBadge.className = 'status-pill danger-prominent';
       this.statusDescription.innerText = customDesc || 'Distraction detected: Student is using a mobile phone instead of studying.';
       if (this.videoOverlayBadge) {
         this.videoOverlayBadge.className = 'camera-overlay-badge badge-phone';
-        this.videoOverlayBadge.innerHTML = `⚠️ Phone Detected`;
+        this.videoOverlayBadge.innerHTML = `Phone Detected`;
       }
     } else if (state === 'looking_away') {
       this.statusBanner?.classList.add('status-away');
-      this.statusBadge.innerHTML = `<span class="badge-icon">👁️</span> Looking Away`;
+      this.statusBadge.innerHTML = `Looking Away`;
       this.statusBadge.className = 'status-pill warning';
       this.statusDescription.innerText = customDesc || 'Student head is turned away from the class or study material.';
       if (this.videoOverlayBadge) {
         this.videoOverlayBadge.className = 'camera-overlay-badge badge-away';
-        this.videoOverlayBadge.innerHTML = `👁️ Head Turned`;
+        this.videoOverlayBadge.innerHTML = `Head Turned`;
       }
     } else if (state === 'absent') {
       this.statusBanner?.classList.add('status-absent');
-      this.statusBadge.innerHTML = `<span class="badge-icon">👤</span> Away from Desk`;
+      this.statusBadge.innerHTML = `Away from Desk`;
       this.statusBadge.className = 'status-pill standby';
       this.statusDescription.innerText = customDesc || 'No student detected in front of the laptop camera.';
       if (this.videoOverlayBadge) {
         this.videoOverlayBadge.className = 'camera-overlay-badge badge-standby';
-        this.videoOverlayBadge.innerHTML = `👤 Away`;
+        this.videoOverlayBadge.innerHTML = `Away`;
       }
     } else {
       this.statusBanner?.classList.add('status-focused');
-      this.statusBadge.innerHTML = `<span class="badge-icon">✓</span> Attentive & Studying`;
+      this.statusBadge.innerHTML = `Attentive & Studying`;
       this.statusBadge.className = 'status-pill active';
       this.statusDescription.innerText = customDesc || 'Student is actively engaged and focused on study material.';
       if (this.videoOverlayBadge) {
         this.videoOverlayBadge.className = 'camera-overlay-badge badge-focused';
-        this.videoOverlayBadge.innerHTML = `✓ Attentive`;
+        this.videoOverlayBadge.innerHTML = `Attentive`;
       }
     }
   }
@@ -681,12 +681,12 @@ class ClassroomMonitor {
     }
 
     const typeIcons = {
-      phone_start: { icon: '📱', cls: 'event-danger' },
-      phone_end: { icon: '✓', cls: 'event-success' },
-      look_away: { icon: '👁️', cls: 'event-warning' },
-      student_return: { icon: '👤', cls: 'event-info' },
-      start: { icon: '▶', cls: 'event-info' },
-      pause: { icon: '⏸', cls: 'event-standby' }
+      phone_start: { icon: '!', cls: 'event-danger' },
+      phone_end: { icon: '•', cls: 'event-success' },
+      look_away: { icon: '•', cls: 'event-warning' },
+      student_return: { icon: '•', cls: 'event-info' },
+      start: { icon: '•', cls: 'event-info' },
+      pause: { icon: '•', cls: 'event-standby' }
     };
 
     this.timelineContainer.innerHTML = this.events.map(ev => {

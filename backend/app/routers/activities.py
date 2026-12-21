@@ -24,62 +24,6 @@ async def get_activity_feed(
     stmt = stmt.order_by(ActivityItem.created_at.desc())
     result = await db.execute(stmt)
     items = result.scalars().all()
-
-    # Seed default sample milestones if completely empty
-    if not items and (not type or type == "All"):
-        seed_data = [
-            {
-                "title": "HackMIT 2024: Decentralized Compute Mesh",
-                "type": "hackathon",
-                "source": "Manual",
-                "subtitle": "Track Winner • Best Systems Architecture",
-                "date": "October 2024",
-                "description": "Architected a peer-to-peer compute sharing network using WebRTC and WASM for ephemeral AI workloads.",
-                "bullets": [
-                    "Won 1st Place Track Winner out of 340+ participating collegiate teams globally.",
-                    "Authored distributed scheduler reducing worker peer latency by 38% under high churn.",
-                    "Integrated zero-knowledge proof verification for verified deterministic node computations."
-                ],
-                "tags": ["Go", "WebRTC", "WASM", "Distributed Systems"]
-            },
-            {
-                "title": "Deep Learning Specialization",
-                "type": "course",
-                "source": "Imported",
-                "subtitle": "Coursera • DeepLearning.AI",
-                "date": "September 2024",
-                "description": "Mastered convolutional networks, recurrent architectures, Transformers, and optimization algorithms.",
-                "bullets": [
-                    "Completed 5 intensive graduate-level module series with 98.4% assessment grade.",
-                    "Implemented Transformer multi-head attention mechanisms from scratch in PyTorch.",
-                    "Deployed edge image classifier with TensorRT quantization on embedded hardware."
-                ],
-                "tags": ["PyTorch", "Transformers", "Computer Vision"]
-            },
-            {
-                "title": "Systems Engineering Intern",
-                "type": "internship",
-                "source": "Manual",
-                "subtitle": "Kubernetic Cloud Labs • 3 Months",
-                "date": "Summer 2024",
-                "description": "Contributed to Kubernetes custom resource definitions and high-throughput monitoring operators.",
-                "bullets": [
-                    "Built Golang microservice ingestion pipeline processing 25,000 log events/sec.",
-                    "Containerized legacy monoliths to microservices orchestrated on AWS EKS.",
-                    "Reduced p99 API query response time from 180ms to 42ms via Redis caching."
-                ],
-                "tags": ["Kubernetes", "Golang", "AWS", "Docker"]
-            }
-        ]
-        items = []
-        for s in seed_data:
-            item = ActivityItem(user_id=current_user.id, **s)
-            db.add(item)
-            items.append(item)
-        await db.commit()
-        for item in items:
-            await db.refresh(item)
-
     return items
 
 @router.post("", response_model=ActivityItemOut)

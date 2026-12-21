@@ -1,4 +1,4 @@
-﻿from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.wsgi import WSGIMiddleware
@@ -18,7 +18,10 @@ from backend.app.routers import (
     copilot,
     resume,
     planner,
-    admin
+    admin,
+    subscriptions,
+    portfolio,
+    battle
 )
 
 @asynccontextmanager
@@ -62,6 +65,9 @@ app.include_router(copilot.router, prefix=settings.API_V1_STR)
 app.include_router(resume.router, prefix=settings.API_V1_STR)
 app.include_router(planner.router, prefix=settings.API_V1_STR)
 app.include_router(admin.router, prefix=settings.API_V1_STR)
+app.include_router(subscriptions.router, prefix=settings.API_V1_STR)
+app.include_router(portfolio.router, prefix=settings.API_V1_STR)
+app.include_router(battle.router, prefix=settings.API_V1_STR)
 app.include_router(workspace_data_router)
 app.mount("/api/health-monitor", WSGIMiddleware(face_monitor_app), name="health-monitor")
 

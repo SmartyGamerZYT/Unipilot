@@ -34,23 +34,6 @@ async def list_attendance(
     result = await db.execute(stmt)
     subjects = result.scalars().all()
 
-    # Seed default subjects if empty
-    if not subjects:
-        defaults = [
-            {"name": "Distributed Operating Systems", "code": "CS 301", "attended": 34, "held": 40, "required": 75, "faculty": "Prof. Chen"},
-            {"name": "Database Management Systems", "code": "CS 305", "attended": 25, "held": 35, "required": 75, "faculty": "Prof. Miller"},
-            {"name": "Artificial Intelligence & Neural Nets", "code": "CS 312", "attended": 36, "held": 38, "required": 75, "faculty": "Dr. Vaswani"},
-            {"name": "Computer Networks & Protocols", "code": "CS 318", "attended": 29, "held": 32, "required": 75, "faculty": "Dr. Tanenbaum"},
-        ]
-        subjects = []
-        for d in defaults:
-            s = AttendanceSubject(user_id=current_user.id, **d)
-            db.add(s)
-            subjects.append(s)
-        await db.commit()
-        for s in subjects:
-            await db.refresh(s)
-
     out = []
     for s in subjects:
         pct = round((s.attended / s.held * 100), 1) if s.held > 0 else 0.0

@@ -20,6 +20,9 @@ import PortfolioGenerator from './pages/PortfolioGenerator';
 import Reminders from './pages/Reminders';
 import ProfileSettings from './pages/ProfileSettings';
 import AdminPanel from './pages/AdminPanel';
+import PublicPortfolio from './pages/PublicPortfolio';
+import PeerBattle from './pages/PeerBattle';
+import Analytics from './pages/Analytics';
 import LearningWorkspace from './pages/LearningWorkspace';
 import HealthMonitor from './pages/HealthMonitor';
 import { LearningModeProvider } from './context/LearningModeContext';
@@ -65,6 +68,7 @@ function AppRoutes() {
       <Route path="/auth" element={<LandingPage />} />
       <Route path="/reset-password" element={<LandingPage />} />
       <Route path="/onboarding" element={<Onboarding />} />
+      <Route path="/u/:slug" element={<PublicPortfolio />} />
       <Route path="/admin" element={<AdminRoute><AdminPanel /></AdminRoute>} />
 
       {/* Authenticated Workspace with MainLayout */}
@@ -76,6 +80,8 @@ function AppRoutes() {
         <Route path="/planner" element={<Planner />} />
         <Route path="/learn" element={<LearningWorkspace />} />
         <Route path="/health-monitor" element={<HealthMonitor />} />
+        <Route path="/battle" element={<PeerBattle />} />
+        <Route path="/analytics" element={<Analytics />} />
         <Route path="/timetable" element={<Timetable />} />
         <Route path="/feed" element={<ActivityFeed />} />
         <Route path="/add-achievement" element={<AddAchievement />} />

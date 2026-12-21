@@ -1,0 +1,23 @@
+{
+  "name": "UniPilot — Student Academic & Career Copilot",
+  "short_name": "UniPilot",
+  "description": "Smart study planner, attendance tracker, AI notes, peer battle arena, resume builder, and portfolio website.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f4f1ea",
+  "theme_color": "#1c1917",
+  "icons": [
+    {
+      "src": "/unipilot-logo.jpg",
+      "sizes": "192x192",
+      "type": "image/jpeg",
+      "purpose": "any"
+    },
+    {
+      "src": "/unipilot-logo.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
+  ]
+}

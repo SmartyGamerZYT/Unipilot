@@ -203,6 +203,13 @@ export const api = {
   // Resume & Portfolio
   compileResume: () => request('/resume/compile'),
   compilePortfolio: () => request('/resume/portfolio'),
+  publishPortfolio: (slug, data) =>
+    request('/portfolio/publish', {
+      method: 'POST',
+      body: JSON.stringify({ slug, data }),
+    }),
+  getPublicPortfolio: (slug) =>
+    request(`/portfolio/public/${encodeURIComponent(slug)}`),
 
   // Auth & Profile
   login: (email, password) =>
@@ -228,6 +235,35 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ doc_title: docTitle, subject, count, content }),
     }),
+
+  // Subscriptions (manual admin approval)
+  requestSubscription: (plan, price, paymentNote = '') =>
+    request('/subscriptions/request', {
+      method: 'POST',
+      body: JSON.stringify({ plan, price, payment_note: paymentNote }),
+    }),
+  getMySubscriptions: () => request('/subscriptions/my'),
+  adminGetSubscriptionRequests: () => request('/subscriptions/requests'),
+  adminApproveSubscription: (id) =>
+    request(`/subscriptions/requests/${id}/approve`, { method: 'POST' }),
+  adminRejectSubscription: (id) =>
+    request(`/subscriptions/requests/${id}/reject`, { method: 'POST' }),
+
+  // Peer Battle Arena & Leaderboard
+  createBattle: (payload) =>
+    request('/battle/create', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  joinBattle: (code) =>
+    request(`/battle/join/${encodeURIComponent(code)}`, { method: 'POST' }),
+  getBattle: (code) => request(`/battle/${encodeURIComponent(code)}`),
+  submitBattleScore: (code, score, finished = false) =>
+    request(`/battle/${encodeURIComponent(code)}/submit`, {
+      method: 'POST',
+      body: JSON.stringify({ score, finished }),
+    }),
+  getBattleLeaderboard: () => request('/battle/leaderboard'),
 
   // Admin
   adminLogin: (secret) =>

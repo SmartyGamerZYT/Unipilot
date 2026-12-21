@@ -1,11 +1,12 @@
-﻿import { workspaceStorage } from '../services/workspaceStorage';
+import { workspaceStorage } from '../services/workspaceStorage';
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { 
+import {
   UploadCloud, FileText, Sparkles, CheckCircle2, Clock,
   HelpCircle, Layers, MessageSquare, Check, X, ArrowRight,
-  BookOpen, RefreshCw, Brain, Trophy, AlertCircle
+  BookOpen, RefreshCw, Brain, Trophy, AlertCircle, Copy, Volume2, Shuffle, ChevronLeft, ChevronRight
 } from 'lucide-react';
+import confetti from 'canvas-confetti';
 import { api } from '../services/api';
 import { useApp } from '../context/AppContext';
 import Flashcard from '../components/Flashcard';
@@ -147,6 +148,46 @@ export default function NotesSolver() {
   const [quizScore, setQuizScore] = useState(0);
   const [quizFinished, setQuizFinished] = useState(false);
   const [quizAttempts, setQuizAttempts] = useState([]);
+  const [showQuizReview, setShowQuizReview] = useState(false);
+
+  // Interactive Summary state
+  const [checkedTakeaways, setCheckedTakeaways] = useState({});
+  const [summaryCopied, setSummaryCopied] = useState(false);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+
+  // Interactive Flashcard Deck + SM-2 Spaced Repetition state
+  const [cardViewMode, setCardViewMode] = useState('deck'); // 'deck' | 'grid'
+  const [cardDeckIndex, setCardDeckIndex] = useState(0);
+  const [cardOrder, setCardOrder] = useState([]);
+  const [knownCards, setKnownCards] = useState({});
+  const [reviewCards, setReviewCards] = useState({});
+  const sm2StorageKey = `unipilot_sm2_cards_${user.id || 'default'}`;
+  const [sm2State, setSm2State] = useState(() => {
+    try { return JSON.parse(workspaceStorage.getItem(sm2StorageKey) || '{}'); } catch { return {}; }
+  });
+
+  const scheduleSm2Card = (cardKey, quality) => {
+    // SM-2 algorithm: quality >= 3 means recalled ("Got It"), < 3 means "Review Again"
+    setSm2State((prev) => {
+      const cur = prev[cardKey] || { interval: 0, repetitions: 0, easeFactor: 2.5, dueAt: 0 };
+      let { interval, repetitions, easeFactor } = cur;
+      if (quality >= 3) {
+        if (repetitions === 0) interval = 1;
+        else if (repetitions === 1) interval = 6;
+        else interval = Math.max(1, Math.round(interval * easeFactor));
+        repetitions += 1;
+        easeFactor = Math.max(1.3, +(easeFactor + (0.1 - (5 - quality) * (0.08 + (5 - quality) * 0.02))).toFixed(2));
+      } else {
+        repetitions = 0;
+        interval = 1;
+        easeFactor = Math.max(1.3, +(easeFactor - 0.2).toFixed(2));
+      }
+      const dueAt = Date.now() + interval * 24 * 60 * 60 * 1000;
+      const next = { ...prev, [cardKey]: { interval, repetitions, easeFactor, dueAt } };
+      try { workspaceStorage.setItem(sm2StorageKey, JSON.stringify(next)); } catch {}
+      return next;
+    });
+  };
 
   const activeDoc = docs.find(d => d.id === selectedDocId) || docs[0] || {
     id: 'placeholder', title: 'No document selected', subject: 'Upload a document to start', status: 'Ready'
@@ -157,6 +198,82 @@ export default function NotesSolver() {
   ];
 
   const currentQuiz = docQuizzes[selectedDocId || activeDoc.id] || null;
+  const deckCards = (cardOrder.length === currentFlashcards.length
+    ? cardOrder.map((idx) => currentFlashcards[idx]).filter(Boolean)
+    : currentFlashcards);
+  const activeDeckCard = deckCards[cardDeckIndex] || deckCards[0];
+  const activeCardKey = `${selectedDocId || activeDoc.id}-${activeDeckCard?.id ?? cardDeckIndex}`;
+  const knownCount = deckCards.filter((c, i) => knownCards[`${selectedDocId || activeDoc.id}-${c.id ?? i}`]).length;
+  const dueTodayCount = deckCards.filter((c, i) => {
+    const entry = sm2State[`${selectedDocId || activeDoc.id}-${c.id ?? i}`];
+    return !entry || entry.dueAt <= Date.now();
+  }).length;
+  const activeSm2 = sm2State[activeCardKey];
+
+  const shuffleDeck = () => {
+    const idxs = currentFlashcards.map((_, i) => i);
+    for (let i = idxs.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [idxs[i], idxs[j]] = [idxs[j], idxs[i]];
+    }
+    setCardOrder(idxs);
+    setCardDeckIndex(0);
+  };
+
+  const toggleTakeaway = (key) => {
+    setCheckedTakeaways((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const handleCopySummary = () => {
+    const docSum = docSummaries[selectedDocId || activeDoc.id];
+    if (!docSum) return;
+    const text = [docSum.summary, ...(docSum.key_takeaways || []).map((t) => `- ${t}`)].join('\n');
+    navigator.clipboard?.writeText(text);
+    setSummaryCopied(true);
+    setTimeout(() => setSummaryCopied(false), 1800);
+  };
+
+  const handleToggleSpeak = () => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    if (isSpeaking) {
+      window.speechSynthesis.cancel();
+      setIsSpeaking(false);
+      return;
+    }
+    const docSum = docSummaries[selectedDocId || activeDoc.id];
+    if (!docSum?.summary) return;
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(`${docSum.summary} ${(docSum.key_takeaways || []).join('. ')}`);
+    utter.onend = () => setIsSpeaking(false);
+    utter.onerror = () => setIsSpeaking(false);
+    setIsSpeaking(true);
+    window.speechSynthesis.speak(utter);
+  };
+
+  React.useEffect(() => {
+    return () => {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
+
+  React.useEffect(() => {
+    const onKeyDown = (e) => {
+      if (activeTab !== 'quiz' || !currentQuiz || quizFinished) return;
+      if (e.target?.tagName === 'INPUT' || e.target?.tagName === 'TEXTAREA') return;
+      if (['1', '2', '3', '4'].includes(e.key)) {
+        const idx = Number(e.key) - 1;
+        if (idx < currentQuiz[quizIndex].options.length) {
+          handleAnswerClick(idx);
+        }
+      } else if (e.key === 'Enter' && selectedAnswer !== null) {
+        handleNextQuestion();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeTab, currentQuiz, quizFinished, quizIndex, selectedAnswer]);
 
   const handleAnswerClick = (optIdx) => {
     if (selectedAnswer !== null) return;
@@ -179,14 +296,19 @@ export default function NotesSolver() {
       setSelectedAnswer(null);
     } else {
       setQuizFinished(true);
+      const finalScore = quizScore + (selectedAnswer === currentQuiz[quizIndex].correct ? 1 : 0);
+      const finalPct = Math.round((finalScore / currentQuiz.length) * 100);
+      if (finalPct >= 80) {
+        confetti({ particleCount: 90, spread: 70, origin: { y: 0.65 } });
+      }
       // Save quiz result to dashboard
       const result = {
         id: Date.now(),
         docTitle: activeDoc.title,
         subject: activeDoc.subject,
-        score: quizScore + (selectedAnswer === currentQuiz[quizIndex].correct ? 1 : 0),
+        score: finalScore,
         total: currentQuiz.length,
-        percentage: Math.round(((quizScore + (selectedAnswer === currentQuiz[quizIndex].correct ? 1 : 0)) / currentQuiz.length) * 100),
+        percentage: finalPct,
         missedQuestions: [...quizAttempts, ...(selectedAnswer !== currentQuiz[quizIndex].correct ? [{ question: currentQuiz[quizIndex].question, selected: currentQuiz[quizIndex].options?.[selectedAnswer], answer: currentQuiz[quizIndex].options?.[currentQuiz[quizIndex].correct], correct: false, explanation: currentQuiz[quizIndex].explanation || '', docTitle: activeDoc.title, subject: activeDoc.subject }] : [])].filter((attempt) => !attempt.correct),
         completedAt: new Date().toLocaleString(),
         timestamp: Date.now()
@@ -432,14 +554,30 @@ export default function NotesSolver() {
 
               {/* Tab 1: AI Summary */}
               {activeTab === 'summary' && (
-                <div className="p-6 rounded-3xl bg-darkCard/90 border border-darkBorder/90 space-y-4">
-                  <div className="flex items-center justify-between">
+                <div className="up-fade-in p-6 rounded-3xl bg-darkCard/90 border border-darkBorder/90 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-bold uppercase tracking-wider text-indigo-400">AI Summary</span>
-                    <button onClick={handleGenerateSummaryAI} disabled={isLoadingSummary}
-                      className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition-all disabled:opacity-50">
-                      <RefreshCw className={`w-3 h-3 ${isLoadingSummary ? 'animate-spin' : ''}`} />
-                      <span>{isLoadingSummary ? 'Analyzing...' : 'Generate with AI'}</span>
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {docSummaries[docId] && (
+                        <>
+                          <button type="button" onClick={handleToggleSpeak}
+                            className="flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold transition-all">
+                            <Volume2 className="w-3.5 h-3.5" />
+                            <span>{isSpeaking ? 'Stop Audio' : 'Read Aloud'}</span>
+                          </button>
+                          <button type="button" onClick={handleCopySummary}
+                            className="flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold transition-all">
+                            {summaryCopied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                            <span>{summaryCopied ? 'Copied' : 'Copy'}</span>
+                          </button>
+                        </>
+                      )}
+                      <button onClick={handleGenerateSummaryAI} disabled={isLoadingSummary}
+                        className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition-all disabled:opacity-50">
+                        <RefreshCw className={`w-3 h-3 ${isLoadingSummary ? 'animate-spin' : ''}`} />
+                        <span>{isLoadingSummary ? 'Analyzing...' : 'Generate with AI'}</span>
+                      </button>
+                    </div>
                   </div>
 
                   {summaryError && (
@@ -453,17 +591,40 @@ export default function NotesSolver() {
                       <p className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-black font-medium text-xs sm:text-sm leading-relaxed">
                         {docSummaries[docId].summary}
                       </p>
-                      {docSummaries[docId].key_takeaways?.length > 0 && (
-                        <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
-                          <h4 className="font-bold text-black text-xs">Key Takeaways:</h4>
-                          <ul className="list-disc list-inside space-y-1.5 text-xs text-slate-800 font-medium">
-                            {docSummaries[docId].key_takeaways.map((t, idx) => <li key={idx}>{t}</li>)}
-                          </ul>
-                        </div>
-                      )}
+                      {docSummaries[docId].key_takeaways?.length > 0 && (() => {
+                        const takeaways = docSummaries[docId].key_takeaways;
+                        const doneCount = takeaways.filter((_, idx) => checkedTakeaways[`${docId}-${idx}`]).length;
+                        const pct = Math.round((doneCount / takeaways.length) * 100);
+                        return (
+                          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                            <div className="flex items-center justify-between gap-2">
+                              <h4 className="font-bold text-black text-xs">Key Takeaways Checklist (click to mark mastered)</h4>
+                              <span className="text-[11px] font-bold text-slate-700">{doneCount}/{takeaways.length} ({pct}%)</span>
+                            </div>
+                            <div className="h-1.5 w-full rounded-full bg-slate-200 overflow-hidden">
+                              <div className="h-full bg-emerald-500 transition-all duration-300" style={{ width: `${pct}%` }} />
+                            </div>
+                            <div className="space-y-2">
+                              {takeaways.map((t, idx) => {
+                                const key = `${docId}-${idx}`;
+                                const checked = !!checkedTakeaways[key];
+                                return (
+                                  <button key={idx} type="button" onClick={() => toggleTakeaway(key)}
+                                    className={`w-full text-left flex items-start gap-2.5 p-2.5 rounded-xl border text-xs transition-all ${checked ? 'bg-emerald-50 border-emerald-300 text-emerald-950' : 'bg-white border-slate-200 text-slate-800 hover:border-slate-400'}`}>
+                                    <span className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border ${checked ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-slate-300 bg-white'}`}>
+                                      {checked && <Check className="w-3 h-3" />}
+                                    </span>
+                                    <span className={checked ? 'line-through opacity-80' : ''}>{t}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        );
+                      })()}
                       {docSummaries[docId].formulas?.length > 0 && (
                         <div className="p-3.5 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-950 font-medium">
-                          <span className="text-[11px] font-bold text-indigo-900 font-bold uppercase">Formulas / Rules:</span>
+                          <span className="text-[11px] font-bold text-indigo-900 uppercase">Formulas / Rules:</span>
                           <div className="mt-1 font-mono text-xs text-indigo-950 font-bold">{docSummaries[docId].formulas.join(' • ')}</div>
                         </div>
                       )}
@@ -483,26 +644,99 @@ export default function NotesSolver() {
 
               {/* Tab 2: Flashcards */}
               {activeTab === 'flashcards' && (
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between text-xs text-slate-700">
-                    <button onClick={handleGenerateCardsAI} disabled={isLoadingCards}
-                      className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition-all disabled:opacity-50">
-                      <RefreshCw className={`w-3 h-3 ${isLoadingCards ? 'animate-spin' : ''}`} />
-                      <span>{isLoadingCards ? 'Generating...' : 'AI Generate Cards'}</span>
-                    </button>
+                <div className="up-fade-in space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-700">
+                    <div className="flex items-center gap-2">
+                      <button type="button" onClick={() => setCardViewMode('deck')}
+                        className={`px-3 py-1 rounded-lg border font-semibold transition-all ${cardViewMode === 'deck' ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200'}`}>
+                        Focused Deck
+                      </button>
+                      <button type="button" onClick={() => setCardViewMode('grid')}
+                        className={`px-3 py-1 rounded-lg border font-semibold transition-all ${cardViewMode === 'grid' ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200'}`}>
+                        All Cards Grid
+                      </button>
+                      <button type="button" onClick={shuffleDeck}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 font-semibold">
+                        <Shuffle className="w-3 h-3" /> Shuffle
+                      </button>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-slate-800">{dueTodayCount} due today · {knownCount}/{deckCards.length} mastered</span>
+                      <button onClick={handleGenerateCardsAI} disabled={isLoadingCards}
+                        className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition-all disabled:opacity-50">
+                        <RefreshCw className={`w-3 h-3 ${isLoadingCards ? 'animate-spin' : ''}`} />
+                        <span>{isLoadingCards ? 'Generating...' : 'AI Generate Cards'}</span>
+                      </button>
+                    </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {currentFlashcards.map((card, index) => (
-                      <Flashcard key={`${selectedDocId}-${card.id ?? index}`} front={card.front} back={card.back} label={`Card ${index + 1}`} />
-                    ))}
+                  <div className="h-1.5 w-full rounded-full bg-slate-200 overflow-hidden">
+                    <div className="h-full bg-emerald-500 transition-all duration-300"
+                      style={{ width: `${deckCards.length ? Math.round((knownCount / deckCards.length) * 100) : 0}%` }} />
                   </div>
+
+                  {cardViewMode === 'deck' && activeDeckCard ? (
+                    <div className="up-card-pop max-w-xl mx-auto space-y-4">
+                      <div className="flex items-center justify-center gap-2 text-xs font-bold text-slate-600">
+                        <span>Card {Math.min(cardDeckIndex + 1, deckCards.length)} of {deckCards.length}</span>
+                        {activeSm2?.interval > 0 && (
+                          <span className="rounded-full bg-indigo-50 border border-indigo-200 px-2 py-0.5 text-[10px] text-indigo-800">
+                            Next review: {activeSm2.interval}d
+                          </span>
+                        )}
+                      </div>
+                      <Flashcard
+                        key={activeCardKey}
+                        front={activeDeckCard.front}
+                        back={activeDeckCard.back}
+                        label={`Card ${cardDeckIndex + 1}`}
+                      />
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <button type="button" onClick={() => setCardDeckIndex((i) => Math.max(0, i - 1))} disabled={cardDeckIndex === 0}
+                          className="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold disabled:opacity-40">
+                          <ChevronLeft className="w-4 h-4" /> Prev
+                        </button>
+                        <div className="flex items-center gap-2">
+                          <button type="button"
+                            onClick={() => {
+                              setReviewCards((prev) => ({ ...prev, [activeCardKey]: true }));
+                              setKnownCards((prev) => ({ ...prev, [activeCardKey]: false }));
+                              scheduleSm2Card(activeCardKey, 1);
+                              if (cardDeckIndex < deckCards.length - 1) setCardDeckIndex((i) => i + 1);
+                            }}
+                            className="px-3 py-2 rounded-xl border border-amber-300 bg-amber-50 text-xs font-bold text-amber-900">
+                            Review Again (1d)
+                          </button>
+                          <button type="button"
+                            onClick={() => {
+                              setKnownCards((prev) => ({ ...prev, [activeCardKey]: true }));
+                              setReviewCards((prev) => ({ ...prev, [activeCardKey]: false }));
+                              scheduleSm2Card(activeCardKey, 4);
+                              if (cardDeckIndex < deckCards.length - 1) setCardDeckIndex((i) => i + 1);
+                            }}
+                            className="px-3 py-2 rounded-xl bg-emerald-600 text-xs font-bold text-white hover:bg-emerald-500">
+                            Got It (SM-2)
+                          </button>
+                        </div>
+                        <button type="button" onClick={() => setCardDeckIndex((i) => Math.min(deckCards.length - 1, i + 1))} disabled={cardDeckIndex >= deckCards.length - 1}
+                          className="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold disabled:opacity-40">
+                          Next <ChevronRight className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      {deckCards.map((card, index) => (
+                        <Flashcard key={`${selectedDocId}-${card.id ?? index}`} front={card.front} back={card.back} label={`Card ${index + 1}`} />
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
 
               {/* Tab 3: AI Quiz */}
               {activeTab === 'quiz' && (
-                <div className="p-6 rounded-3xl bg-darkCard/90 border border-darkBorder/90">
+                <div className="up-fade-in p-6 rounded-3xl bg-darkCard/90 border border-darkBorder/90">
                   {quizError && currentQuiz && (
                     <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-left text-xs text-amber-950">
                       <span className="flex min-w-0 items-start gap-2"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />{quizError}</span>
@@ -559,7 +793,7 @@ export default function NotesSolver() {
                           let btnStyle = 'bg-white border-slate-200 text-slate-900 font-semibold hover:border-indigo-500 hover:bg-slate-50';
                           if (selectedAnswer !== null) {
                             if (isCorrect) btnStyle = 'bg-emerald-50 border-emerald-400 text-emerald-950 font-bold';
-                            else if (isChosen) btnStyle = 'bg-rose-50 border-rose-400 text-rose-950 font-bold';
+                            else if (isChosen) btnStyle = 'up-wrong-shake bg-rose-50 border-rose-400 text-rose-950 font-bold';
                           }
                           return (
                             <button key={optIdx} onClick={() => handleAnswerClick(optIdx)}
@@ -607,16 +841,32 @@ export default function NotesSolver() {
                         </p>
                         <p className="text-[11px] text-emerald-400 mt-2"> Result saved to your dashboard</p>
                       </div>
-                      <div className="flex items-center justify-center gap-3">
-                        <button onClick={resetQuiz}
+                      <div className="flex flex-wrap items-center justify-center gap-3">
+                        <button onClick={() => setShowQuizReview((v) => !v)}
+                          className="px-5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 text-xs font-bold hover:bg-slate-50 transition-colors">
+                          {showQuizReview ? 'Hide Answer Review' : 'Review Answers'}
+                        </button>
+                        <button onClick={() => { setShowQuizReview(false); resetQuiz(); }}
                           className="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-500 transition-colors">
                           Retake Quiz
                         </button>
-                        <button onClick={() => { resetQuiz(); setDocQuizzes(prev => { const n = {...prev}; delete n[docId]; return n; }); }}
+                        <button onClick={() => { setShowQuizReview(false); resetQuiz(); setDocQuizzes(prev => { const n = {...prev}; delete n[docId]; return n; }); }}
                           className="px-5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 text-xs font-bold hover:bg-slate-700 transition-colors">
                           New Quiz
                         </button>
                       </div>
+                      {showQuizReview && quizAttempts.length > 0 && (
+                        <div className="up-fade-in mt-4 space-y-2.5 text-left">
+                          {quizAttempts.map((att, idx) => (
+                            <div key={idx} className={`p-3.5 rounded-2xl border text-xs ${att.correct ? 'bg-emerald-50 border-emerald-200' : 'bg-rose-50 border-rose-200'}`}>
+                              <p className="font-bold text-slate-900">{idx + 1}. {att.question}</p>
+                              <p className="mt-1 text-slate-700">Your answer: <strong>{att.selected}</strong></p>
+                              {!att.correct && <p className="text-emerald-800">Correct answer: <strong>{att.answer}</strong></p>}
+                              {att.explanation && <p className="mt-1 text-slate-600">{att.explanation}</p>}
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>

@@ -5,18 +5,9 @@ import defaultProfile from '../assets/default-profile.webp';
 
 const AppContext = createContext();
 
-export const DEFAULT_ATTENDANCE = [
-  { id: 'cs301', name: 'Distributed Systems', code: 'CS 301', attended: 34, held: 40, required: 75, faculty: 'Prof. Chen' },
-  { id: 'cs305', name: 'Database Management', code: 'CS 305', attended: 25, held: 35, required: 75, faculty: 'Prof. Miller' },
-  { id: 'cs312', name: 'AI & Neural Nets', code: 'CS 312', attended: 36, held: 38, required: 75, faculty: 'Dr. Vaswani' },
-  { id: 'cs318', name: 'Computer Networks', code: 'CS 318', attended: 29, held: 32, required: 75, faculty: 'Dr. Tanenbaum' },
-];
+export const DEFAULT_ATTENDANCE = [];
 
-export const DEFAULT_ASSIGNMENTS = [
-  { id: 1, title: 'Raft Consensus Protocol Implementation', subject: 'CS 301 - Distributed Systems', dueDate: 'Tomorrow, 11:59 PM', priority: 'Urgent', status: 'In progress' },
-  { id: 2, title: 'B-Tree Indexing Optimization Benchmark', subject: 'CS 305 - Database Systems', dueDate: 'In 3 days', priority: 'Medium', status: 'In progress' },
-  { id: 3, title: 'Backprop Neural Net from Scratch', subject: 'CS 312 - AI & Neural Nets', dueDate: 'In 5 days', priority: 'Medium', status: 'Submitted' },
-];
+export const DEFAULT_ASSIGNMENTS = [];
 
 const EMPTY_TIMETABLE = { Monday: [], Tuesday: [], Wednesday: [], Thursday: [], Friday: [] };
 const userStorageKey = (id) => `unipilot_user_${id}`;
@@ -140,11 +131,7 @@ export function AppProvider({ children }) {
     } catch (e) { return []; }
   });
 
-  const [notifications, setNotifications] = useState([
-    { id: 1, title: 'DBMS Attendance Alert', desc: 'Current: 71.4%. Below 75% cutoff â€” attend class today.', type: 'warning', time: '10m ago', read: false },
-    { id: 2, title: 'Upcoming Deadline', desc: 'Raft Log Compaction is due tomorrow at 11:59 PM.', type: 'urgent', time: '1h ago', read: false },
-    { id: 3, title: 'GitHub Sync Complete', desc: 'Repositories synced and verified with ATS bullet points.', type: 'info', time: '3h ago', read: true }
-  ]);
+  const [notifications, setNotifications] = useState([]);
 
   // Stored active user or fallback template
   const [user, setUser] = useState(() => {
@@ -205,10 +192,10 @@ export function AppProvider({ children }) {
         api.getAttendance().catch(() => null),
         api.getActivities().catch(() => null),
       ]);
-      if (backendAtt && Array.isArray(backendAtt) && backendAtt.length > 0) {
+      if (backendAtt && Array.isArray(backendAtt)) {
         setAttendance(backendAtt);
       }
-      if (backendAct && Array.isArray(backendAct) && backendAct.length > 0) {
+      if (backendAct && Array.isArray(backendAct)) {
         setActivities(backendAct);
       }
     } catch (e) {}
@@ -323,9 +310,17 @@ export function AppProvider({ children }) {
     }
 
     localStorage.setItem('unipilot_local_user', JSON.stringify(clientUser));
+    localStorage.removeItem('unipilot_attendance');
+    localStorage.removeItem('unipilot_assignments');
+    setAttendance([]);
+    setAssignments([]);
+    setActivities([]);
     if (schedule && Object.values(schedule).flat().length > 0) {
       localStorage.setItem('unipilot_local_timetable', JSON.stringify(schedule));
       setTimetable(schedule);
+    } else {
+      localStorage.removeItem('unipilot_local_timetable');
+      setTimetable(EMPTY_TIMETABLE);
     }
     setUser(clientUser);
     setIsAuthenticated(true);

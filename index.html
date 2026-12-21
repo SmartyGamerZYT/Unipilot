@@ -3,6 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/jpeg" href="/unipilot-logo.jpg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#1c1917" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="UniPilot" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>UniPilot — The Autonomous Academic Copilot & Career Accelerator</title>
     <meta name="description" content="One autonomous copilot for your entire academic life. Manage schedules, master attendance, solve doubts, generate ATS resumes and portfolios in real time." />
@@ -14,5 +18,12 @@
   <body class="bg-darkBg text-slate-900 font-sans antialiased selection:bg-rose-200 selection:text-slate-900 overflow-x-hidden min-h-screen">
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('/sw.js').catch(() => {});
+        });
+      }
+    </script>
   </body>
 </html>

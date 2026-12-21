@@ -463,7 +463,7 @@ class ScreenerChartsManager {
   renderSVGFallbackScores(container, breakdown) {
     container.innerHTML = `
       <div style="padding: 1rem; text-align: center; color: var(--text-muted); font-size: 0.85rem;">
-        📊 <strong>Interactive Scores Visualization</strong><br/>
+        <strong>Interactive Scores Visualization</strong><br/>
         PHQ-9: ${breakdown.phq9.score}/27 | GAD-7: ${breakdown.gad7.score}/21 | PSS-10: ${breakdown.pss10.score}/40
       </div>
     `;

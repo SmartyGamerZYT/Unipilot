@@ -153,23 +153,6 @@ async def get_student_detail(
     
     att_stmt = select(AttendanceSubject).where(AttendanceSubject.user_id == user.id)
     subjects = (await db.execute(att_stmt)).scalars().all()
-
-    # Seed default subjects if student has none
-    if not subjects:
-        defaults = [
-            {"name": "Distributed Operating Systems", "code": "CS 301", "attended": 34, "held": 40, "required": 75, "faculty": "Prof. Chen"},
-            {"name": "Database Management Systems", "code": "CS 305", "attended": 25, "held": 35, "required": 75, "faculty": "Prof. Miller"},
-            {"name": "Artificial Intelligence & Neural Nets", "code": "CS 312", "attended": 36, "held": 38, "required": 75, "faculty": "Dr. Vaswani"},
-            {"name": "Computer Networks & Protocols", "code": "CS 318", "attended": 29, "held": 32, "required": 75, "faculty": "Dr. Tanenbaum"},
-        ]
-        subjects = []
-        for d in defaults:
-            s = AttendanceSubject(user_id=user.id, **d)
-            db.add(s)
-            subjects.append(s)
-        await db.commit()
-        for s in subjects:
-            await db.refresh(s)
     
     act_stmt = select(ActivityItem).where(ActivityItem.user_id == user.id)
     activities = (await db.execute(act_stmt)).scalars().all()

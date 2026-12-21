@@ -114,6 +114,8 @@ export default function AdminPanel() {
 
   // New Student Modal state
   const [isAddStudentOpen, setIsAddStudentOpen] = useState(false);
+  const [subRequests, setSubRequests] = useState([]);
+  const [subBusyId, setSubBusyId] = useState(null);
   const [newStudentName, setNewStudentName] = useState('');
   const [newStudentEmail, setNewStudentEmail] = useState('');
   const [newStudentCourse, setNewStudentCourse] = useState('Computer Science & Engineering');
@@ -123,7 +125,31 @@ export default function AdminPanel() {
 
   useEffect(() => {
     loadStudents();
+    loadSubRequests();
   }, []);
+
+  const loadSubRequests = async () => {
+    try {
+      const data = await adminFetch('/subscriptions/requests');
+      if (Array.isArray(data)) setSubRequests(data);
+    } catch (err) {
+      console.warn('Could not load subscription requests:', err);
+    }
+  };
+
+  const handleReviewSubscription = async (reqId, action) => {
+    setSubBusyId(reqId);
+    try {
+      const updated = await adminFetch(`/subscriptions/requests/${reqId}/${action}`, {
+        method: 'POST',
+      });
+      setSubRequests((prev) => prev.map((r) => (r.id === reqId ? updated : r)));
+    } catch (err) {
+      setLoadError(err.message || `Could not ${action} subscription request.`);
+    } finally {
+      setSubBusyId(null);
+    }
+  };
 
   const loadStudents = async () => {
     setIsLoadingStudents(true);
@@ -316,6 +342,74 @@ export default function AdminPanel() {
               <span>Refresh</span>
             </button>
           </div>
+        </div>
+
+        {/* Subscription Approval Requests */}
+        <div className="mb-6 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="mb-4 flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-extrabold text-black">Subscription Requests</h2>
+              <p className="text-xs text-slate-600">Approve pending requests to activate a student's subscription.</p>
+            </div>
+            <button
+              type="button"
+              onClick={loadSubRequests}
+              className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+            >
+              Refresh
+            </button>
+          </div>
+
+          {subRequests.length === 0 ? (
+            <p className="text-xs text-slate-500">No subscription requests yet.</p>
+          ) : (
+            <div className="space-y-2.5">
+              {subRequests.map((req) => (
+                <div key={req.id} className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3.5 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-bold text-black">{req.user_name}</span>
+                      <span className="text-[11px] text-slate-600">{req.user_email}</span>
+                      <span className="rounded-full bg-indigo-50 border border-indigo-200 px-2 py-0.5 text-[10px] font-bold text-indigo-800">
+                        {req.plan} · {req.price}
+                      </span>
+                      <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                        req.status === 'approved' ? 'bg-emerald-100 text-emerald-800'
+                          : req.status === 'rejected' ? 'bg-rose-100 text-rose-800'
+                            : 'bg-amber-100 text-amber-800'
+                      }`}>
+                        {req.status}
+                      </span>
+                    </div>
+                    {req.payment_note && (
+                      <p className="mt-1 text-[11px] text-slate-600">Ref: {req.payment_note}</p>
+                    )}
+                  </div>
+
+                  {req.status === 'pending' && (
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        disabled={subBusyId === req.id}
+                        onClick={() => handleReviewSubscription(req.id, 'approve')}
+                        className="rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-500 disabled:opacity-50"
+                      >
+                        Approve
+                      </button>
+                      <button
+                        type="button"
+                        disabled={subBusyId === req.id}
+                        onClick={() => handleReviewSubscription(req.id, 'reject')}
+                        className="rounded-xl border border-rose-300 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+                      >
+                        Reject
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Stats row */}

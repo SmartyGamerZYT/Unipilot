@@ -92,10 +92,10 @@ class ClinicalAssistantManager {
           <div style="font-size: 0.75rem; font-weight: 700; color: var(--primary); margin-bottom: 0.35rem;">AURA Clinical Assistant</div>
           <p style="margin: 0 0 0.65rem 0;">Hello! I am your <strong>Clinical Assistant AI</strong>. I can interpret your PHQ-9, GAD-7, and PSS-10 scores, identify primary strain drivers, and suggest personalized, evidence-based coping strategies for your <strong>${roleUpper}</strong> context.</p>
           <div style="display: flex; gap: 0.45rem; flex-wrap: wrap; margin-top: 0.5rem;">
-            <button type="button" class="btn-action-chip" onclick="window.clinicalAssistant.sendPrompt('Explain my assessment scores')">📋 Explain My Scores</button>
-            <button type="button" class="btn-action-chip" onclick="window.clinicalAssistant.sendPrompt('What are my weak areas?')">🎯 Identify Weak Areas</button>
-            <button type="button" class="btn-action-chip" onclick="window.clinicalAssistant.sendPrompt('Give me personalized recommendations')">🌿 Get Coping Plan</button>
-            <button type="button" class="btn-action-chip" onclick="window.clinicalAssistant.sendPrompt('How do I compare with others?')">📊 Compare Benchmarks</button>
+            <button type="button" class="btn-action-chip" onclick="window.clinicalAssistant.sendPrompt('Explain my assessment scores')">Explain My Scores</button>
+            <button type="button" class="btn-action-chip" onclick="window.clinicalAssistant.sendPrompt('What are my weak areas?')">Identify Weak Areas</button>
+            <button type="button" class="btn-action-chip" onclick="window.clinicalAssistant.sendPrompt('Give me personalized recommendations')">Get Coping Plan</button>
+            <button type="button" class="btn-action-chip" onclick="window.clinicalAssistant.sendPrompt('How do I compare with others?')">Compare Benchmarks</button>
           </div>
         </div>
       </div>
@@ -157,7 +157,7 @@ class ClinicalAssistantManager {
     } catch (err) {
       console.error('Error fetching clinical assistant response:', err);
       this.setTypingIndicator(false);
-      this.appendMessage('bot', '⚠️ Sorry, I encountered an error connecting to the clinical intelligence server. Please try again.');
+      this.appendMessage('bot', 'Sorry, I encountered an error connecting to the clinical intelligence server. Please try again.');
     }
   }
 
@@ -190,7 +190,7 @@ class ClinicalAssistantManager {
     const messageDiv = document.createElement('div');
     messageDiv.className = `chat-bubble ${isUser ? 'user' : 'bot'}`;
     messageDiv.innerHTML = `
-      <div class="avatar-icon">${isUser ? '👤' : 'A'}</div>
+      <div class="avatar-icon">${isUser ? 'U' : 'A'}</div>
       <div class="chat-bubble-content">
         ${!isUser ? '<div style="font-size: 0.75rem; font-weight: 700; color: var(--primary); margin-bottom: 0.25rem;">AURA Clinical Assistant</div>' : ''}
         <div class="chat-text-body" style="word-break: break-word;">${formattedText}</div>

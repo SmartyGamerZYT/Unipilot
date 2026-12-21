@@ -40,19 +40,13 @@ export default function Timetable() {
   const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
   const hasClasses = timetable && Object.values(timetable).some(arr => arr && arr.length > 0);
   
-  const activeTimetable = hasClasses ? timetable : (attendance && attendance.length > 0 ? {
-    Monday: attendance.slice(0, 2).map((s, i) => ({ id: i + 1, time: i === 0 ? '09:00 - 10:15 AM' : '10:30 - 11:45 AM', code: s.code, name: s.name, room: 'Hall 201', prof: s.faculty || 'Faculty Lead' })),
-    Tuesday: attendance.slice(2, 4).map((s, i) => ({ id: i + 3, time: i === 0 ? '09:30 - 11:00 AM' : '01:00 - 02:30 PM', code: s.code, name: s.name, room: 'Lab 3B', prof: s.faculty || 'Faculty Lead' })),
-    Wednesday: attendance.slice(0, 2).map((s, i) => ({ id: i + 5, time: i === 0 ? '09:00 - 10:15 AM' : '01:30 - 02:45 PM', code: s.code, name: s.name, room: 'Hall 108', prof: s.faculty || 'Faculty Lead' })),
-    Thursday: attendance.slice(1, 3).map((s, i) => ({ id: i + 7, time: i === 0 ? '10:00 - 11:30 AM' : '02:00 - 03:30 PM', code: s.code, name: s.name, room: 'Hall 201', prof: s.faculty || 'Faculty Lead' })),
-    Friday: attendance.slice(0, 3).map((s, i) => ({ id: i + 9, time: i === 0 ? '09:00 - 10:15 AM' : (i === 1 ? '11:00 - 12:30 PM' : '02:00 - 03:30 PM'), code: s.code, name: s.name, room: 'Auditorium', prof: s.faculty || 'Faculty Lead' })),
-  } : {
+  const activeTimetable = hasClasses ? timetable : {
     Monday: [],
     Tuesday: [],
     Wednesday: [],
     Thursday: [],
     Friday: []
-  });
+  };
 
   // Modal new class form
   const [newClass, setNewClass] = useState({

@@ -209,12 +209,12 @@ class TriangulationManager {
     
     let html = '';
     recs.forEach(rec => {
-      let iconSvg = '🌟';
-      if (rec.type === 'safety') iconSvg = '🚨';
-      else if (rec.type === 'relaxation') iconSvg = '🫁';
-      else if (rec.type === 'sleep') iconSvg = '🌙';
-      else if (rec.type === 'academic') iconSvg = '⏳';
-      else if (rec.type === 'social') iconSvg = '🤝';
+      let iconSvg = '•';
+      if (rec.type === 'safety') iconSvg = '!';
+      else if (rec.type === 'relaxation') iconSvg = 'B';
+      else if (rec.type === 'sleep') iconSvg = 'R';
+      else if (rec.type === 'academic') iconSvg = 'T';
+      else if (rec.type === 'social') iconSvg = 'S';
       
       const isUrgent = rec.priority === 'URGENT';
       

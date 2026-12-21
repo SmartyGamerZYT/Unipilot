@@ -100,7 +100,7 @@ class AnalyticsManager {
     }
 
     if (consistencyInsights && res.consistency && res.consistency.insights) {
-      consistencyInsights.innerHTML = res.consistency.insights.map(txt => `<p style="margin-top:0.4rem;">💡 ${txt}</p>`).join('');
+      consistencyInsights.innerHTML = res.consistency.insights.map(txt => `<p style="margin-top:0.4rem;">• ${txt}</p>`).join('');
     }
 
     // 4. Render SVG 5-Dimension Radar Chart
@@ -204,7 +204,7 @@ class AnalyticsManager {
       const isUrgent = rec.priority === 'URGENT';
       html += `
         <div class="rec-card ${isUrgent ? 'urgent' : ''}" style="margin-bottom:0.75rem; padding:0.85rem; background:var(--bg-surface-elevated); border:1px solid var(--border-glass); border-radius:var(--radius-sm); display:flex; gap:0.75rem; align-items:center;">
-          <div style="font-size:1.5rem;">${rec.type === 'safety' ? '🆘' : (rec.type === 'relaxation' ? '🫁' : (rec.type === 'sleep' ? '🌙' : '💡'))}</div>
+          <div style="font-size:0.75rem; font-weight:700; color:var(--text-muted); text-transform:uppercase;">${rec.type === 'safety' ? 'Alert' : (rec.type === 'relaxation' ? 'Break' : (rec.type === 'sleep' ? 'Rest' : 'Tip'))}</div>
           <div style="flex:1;">
             <h4 style="font-size:0.9rem; font-weight:700; color:var(--text-main);">${rec.title}</h4>
             <p style="font-size:0.8rem; color:var(--text-muted); margin-top:2px;">${rec.description}</p>
