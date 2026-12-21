@@ -1,3 +1,4 @@
+import { workspaceStorage } from '../services/workspaceStorage';
 import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { 
@@ -73,7 +74,7 @@ export default function Timetable() {
     };
     if (setTimetable) setTimetable(updated);
     const storageKey = user.id === 'local-student' ? 'unipilot_local_timetable' : `unipilot_timetable_${user.id}`;
-    localStorage.setItem(storageKey, JSON.stringify(updated));
+    workspaceStorage.setItem(storageKey, JSON.stringify(updated));
     setShowAddClassModal(false);
     setNewClass({ day: 'Monday', time: '09:00 - 10:00 AM', code: '', name: '', room: '', prof: '' });
   };
@@ -94,7 +95,7 @@ export default function Timetable() {
     if (!rows.length) { setImportError('Add at least one schedule row.'); return; }
     setTimetable(updated);
     const storageKey = user.id === 'local-student' ? 'unipilot_local_timetable' : `unipilot_timetable_${user.id}`;
-    localStorage.setItem(storageKey, JSON.stringify(updated));
+    workspaceStorage.setItem(storageKey, JSON.stringify(updated));
     setScheduleText('');
     setImportError('');
     closeImport();

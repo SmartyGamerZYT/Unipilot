@@ -68,8 +68,8 @@ class FaceTrackerManager {
     
     try {
       this.updateStatus('Loading AI Models...', 'standby');
-      // Load from local /api/health-monitor/static/models/
-      const MODEL_URL = '/api/health-monitor/api/health-monitor/static/models';
+      // Load from local /health-monitor/static/models/
+      const MODEL_URL = '/health-monitor/static/models';
       
       if (typeof faceapi === 'undefined') {
         console.warn('FaceAPI library not loaded, using fallback simulated telemetry mode.');

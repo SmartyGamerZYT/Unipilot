@@ -15,7 +15,7 @@ const tools = [
   ['rect', 'Rectangle', Square], ['circle', 'Ellipse', Circle], ['text', 'Text', Type],
   ['erase', 'Eraser', Eraser],
 ];
-const panel = 'rounded-2xl border border-darkBorder bg-darkCard p-5';
+const panel = 'learning-surface rounded-2xl border border-darkBorder bg-darkCard p-5';
 const control = 'rounded-lg border border-darkBorder px-3 py-2 text-sm font-semibold text-black transition hover:border-lime-600 hover:shadow-sm';
 const primary = 'rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-white transition hover:opacity-85 disabled:opacity-50';
 const width = 1000;

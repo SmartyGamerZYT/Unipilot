@@ -41,6 +41,11 @@ async function request(endpoint, options = {}) {
 }
 
 export const api = {
+  getWorkspaceRecords: () => request('/workspace-data'),
+  putWorkspaceRecord: (key, value) => request(`/workspace-data/${encodeURIComponent(key)}`, {
+    method: 'PUT', body: JSON.stringify({ value }),
+  }),
+  deleteWorkspaceRecord: (key) => request(`/workspace-data/${encodeURIComponent(key)}`, { method: 'DELETE' }),
   getLearningVideos: (topic) => request(`/copilot/learning/videos?topic=${encodeURIComponent(topic)}`),
   getLearningWorkspace: () => request('/copilot/learning/workspace'),
   saveLearningWorkspace: (data) => request('/copilot/learning/workspace', {
@@ -169,10 +174,15 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ topic, source, answer }),
     }),
-  checkExamAnswer: (topic, source, answer) =>
+  getRevisionQuestion: (topic, source) =>
+    request('/copilot/notes/revision-question', {
+      method: 'POST',
+      body: JSON.stringify({ topic, source }),
+    }),
+  checkExamAnswer: (topic, source, answer, question = '') =>
     request('/copilot/notes/exam-check', {
       method: 'POST',
-      body: JSON.stringify({ topic, source, answer }),
+      body: JSON.stringify({ topic, source, answer, question }),
     }),
   checkDiagram: (topic, source, image) =>
     request('/copilot/notes/diagram-check', {

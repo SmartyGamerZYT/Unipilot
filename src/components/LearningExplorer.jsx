@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ExternalLink, Network, RefreshCw, Video, ZoomIn, ZoomOut } from 'lucide-react';
 import { api } from '../services/api';
 
-const panel = 'rounded-2xl border border-darkBorder bg-darkCard p-5 space-y-4';
+const panel = 'learning-surface rounded-2xl border border-darkBorder bg-darkCard p-5 space-y-4';
 const control = 'rounded-lg border border-darkBorder px-3 py-2 text-sm font-semibold text-black transition hover:border-lime-600 hover:shadow-sm disabled:opacity-50';
 
 export function TopicVideos({ topic, topics }) {

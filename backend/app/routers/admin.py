@@ -4,6 +4,7 @@ from sqlalchemy import select
 from typing import List, Optional
 from pydantic import BaseModel
 from backend.app.core.database import get_db
+from backend.app.core.dependencies import require_admin
 from backend.app.models.user import User
 from backend.app.models.attendance import AttendanceSubject, AttendanceLog
 from backend.app.models.activity import ActivityItem
@@ -34,13 +35,16 @@ class AdminLoginResponse(BaseModel):
     message: str
 
 @router.post('/login')
-async def admin_login(payload: Optional[AdminLoginRequest] = None):
-    # Direct admin access without required secret
-    return AdminLoginResponse(token=f'admin-{ADMIN_SECRET}', message='Admin access granted')
+async def admin_login(
+    payload: Optional[AdminLoginRequest] = None,
+    admin_user: User = Depends(require_admin),
+):
+    return AdminLoginResponse(token=f'verified:{admin_user.id}', message='Admin access granted')
 
 @router.get('/students', response_model=List[AdminStudentOut])
 async def list_all_students(
     admin_token: Optional[str] = None,
+    admin_user: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db)
 ):
     stmt = select(User).order_by(User.created_at.desc())
@@ -139,6 +143,7 @@ async def list_all_students(
 async def get_student_detail(
     student_id: str,
     admin_token: Optional[str] = None,
+    admin_user: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db)
 ):
     stmt = select(User).where(User.id == student_id)
@@ -218,6 +223,7 @@ async def admin_log_attendance(
     student_id: str,
     payload: AdminAttendanceLogRequest,
     admin_token: Optional[str] = None,
+    admin_user: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db)
 ):
     stmt = select(AttendanceSubject).where(
@@ -260,6 +266,7 @@ async def admin_bulk_attendance(
     student_id: str,
     payload: AdminBulkAttendanceRequest,
     admin_token: Optional[str] = None,
+    admin_user: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db)
 ):
     stmt = select(AttendanceSubject).where(
@@ -303,6 +310,7 @@ async def admin_set_attendance(
     student_id: str,
     payload: AdminSetAttendanceRequest,
     admin_token: Optional[str] = None,
+    admin_user: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db)
 ):
     stmt = select(AttendanceSubject).where(
@@ -348,6 +356,7 @@ async def admin_create_subject(
     student_id: str,
     payload: AdminCreateSubjectRequest,
     admin_token: Optional[str] = None,
+    admin_user: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db)
 ):
     sub = AttendanceSubject(

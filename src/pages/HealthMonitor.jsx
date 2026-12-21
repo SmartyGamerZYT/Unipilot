@@ -8,7 +8,7 @@ export default function HealthMonitor() {
     <iframe
       key={theme}
       title="Health Monitor"
-      src={`/api/health-monitor/?theme=${theme}`}
+      src={`/health-monitor/index.html?theme=${theme}`}
       allow="camera"
       className="block min-h-[720px] w-full rounded-2xl border border-darkBorder"
       style={{ height: 'calc(100vh - 170px)' }}

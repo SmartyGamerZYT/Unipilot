@@ -1,3 +1,4 @@
+import { workspaceStorage } from '../services/workspaceStorage';
 import React, { useState, useEffect } from 'react';
 import { 
   Sparkles, 
@@ -31,7 +32,7 @@ export default function CareerAdvisorWidget({ compact = false }) {
   const [addedItems, setAddedItems] = useState({});
   const [advice, setAdvice] = useState(() => {
     try {
-      const saved = localStorage.getItem('unipilot_career_advice_v2');
+      const saved = workspaceStorage.getItem('unipilot_career_advice_v2');
       return saved ? JSON.parse(saved) : null;
     } catch (e) {
       return null;
@@ -49,7 +50,7 @@ export default function CareerAdvisorWidget({ compact = false }) {
         setAdvice(res);
         setFetchError('');
         try {
-          localStorage.setItem('unipilot_career_advice_v2', JSON.stringify(res));
+          workspaceStorage.setItem('unipilot_career_advice_v2', JSON.stringify(res));
         } catch (e) {}
       } else {
         setAdvice(null);

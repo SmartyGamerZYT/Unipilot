@@ -5,10 +5,11 @@ import TopBar from '../components/TopBar';
 import BottomTabBar from '../components/BottomTabBar';
 import QuickAddModal from '../components/QuickAddModal';
 import GlobalChatWidget from '../components/GlobalChatWidget';
+import WorkspaceDataGate from '../components/WorkspaceDataGate';
 
 export default function MainLayout() {
   return (
-    <div className="flex min-h-screen bg-darkBg text-slate-900">
+    <WorkspaceDataGate><div className="flex min-h-screen bg-darkBg text-slate-900">
       {/* Persistent Left Sidebar for Desktop */}
       <Sidebar />
 
@@ -26,6 +27,6 @@ export default function MainLayout() {
       {/* Global Modals & Persistent Widgets */}
       <QuickAddModal />
       <GlobalChatWidget />
-    </div>
+    </div></WorkspaceDataGate>
   );
 }

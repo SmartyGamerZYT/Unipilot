@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { api } from '../services/api';
+import { authClient, getNeonAuthToken, isGoogleAdminSession } from '../lib/authClient';
 import defaultProfile from '../assets/default-profile.webp';
 
 const AppContext = createContext();
@@ -99,7 +100,7 @@ export function AppProvider({ children }) {
     }
   });
 
-  const isAdmin = !!(sessionStorage.getItem('admin_token') || localStorage.getItem('unipilot_local_mode') === 'admin');
+  const [isAdmin, setIsAdmin] = useState(false);
 
   const setAdminViewingStudent = (student) => {
     setAdminViewingStudentState(student);
@@ -198,8 +199,71 @@ export function AppProvider({ children }) {
 
   const loadUserData = async () => setIsLoading(false);
 
+  const loadStudentData = async () => {
+    try {
+      const [backendAtt, backendAct] = await Promise.all([
+        api.getAttendance().catch(() => null),
+        api.getActivities().catch(() => null),
+      ]);
+      if (backendAtt && Array.isArray(backendAtt) && backendAtt.length > 0) {
+        setAttendance(backendAtt);
+      }
+      if (backendAct && Array.isArray(backendAct) && backendAct.length > 0) {
+        setActivities(backendAct);
+      }
+    } catch (e) {}
+  };
+
+  const syncFromNeonSession = async () => {
+    try {
+      const sessionRes = await authClient.getSession();
+      const sessionUser = sessionRes?.data?.user;
+      if (!sessionUser) return null;
+
+      const token = await getNeonAuthToken();
+      if (!token) return null;
+
+      localStorage.setItem('unipilot_token', token);
+      localStorage.setItem('unipilot_local_mode', 'student');
+
+      const profile = await api.getProfile();
+      if (!profile) return null;
+
+      const clientUser = toClientUser({
+        ...profile,
+        name: profile.name || sessionUser.name,
+        email: profile.email || sessionUser.email,
+        avatar: profile.avatar || sessionUser.image || '',
+      });
+      const verifiedGoogleAdmin = Boolean(profile.is_admin) && await isGoogleAdminSession(sessionUser);
+      setIsAdmin(verifiedGoogleAdmin);
+      if (verifiedGoogleAdmin) {
+        sessionStorage.setItem('admin_token', token);
+      } else {
+        sessionStorage.removeItem('admin_token');
+      }
+
+      setUser(clientUser);
+      localStorage.setItem('unipilot_local_user', JSON.stringify(clientUser));
+      setIsAuthenticated(true);
+      await loadStudentData();
+      return { user: clientUser, isAdmin: verifiedGoogleAdmin };
+    } catch (e) {
+      console.warn('Neon Auth session sync failed:', e?.message || e);
+      return null;
+    }
+  };
+
   useEffect(() => {
     const initAuth = async () => {
+      // 1. Prefer active Neon Auth (Better Auth) session, including Google OAuth callbacks
+      const synced = await syncFromNeonSession();
+      if (synced) {
+        setIsLoading(false);
+        return;
+      }
+
+      // 2. Fall back to existing backend JWT if present
       const token = localStorage.getItem('unipilot_token');
       if (token) {
         try {
@@ -207,18 +271,11 @@ export function AppProvider({ children }) {
           if (profile) {
             const clientUser = toClientUser(profile);
             setUser(clientUser);
+            setIsAdmin(false);
+            sessionStorage.removeItem('admin_token');
             localStorage.setItem('unipilot_local_user', JSON.stringify(clientUser));
             setIsAuthenticated(true);
-            const [backendAtt, backendAct] = await Promise.all([
-              api.getAttendance().catch(() => null),
-              api.getActivities().catch(() => null),
-            ]);
-            if (backendAtt && Array.isArray(backendAtt) && backendAtt.length > 0) {
-              setAttendance(backendAtt);
-            }
-            if (backendAct && Array.isArray(backendAct) && backendAct.length > 0) {
-              setActivities(backendAct);
-            }
+            await loadStudentData();
           }
         } catch (e) {
           console.warn('Session check failed or offline:', e.message);
@@ -230,12 +287,23 @@ export function AppProvider({ children }) {
   }, []);
 
   const registerUser = async (name, email, password, extraProfile = {}, schedule = EMPTY_TIMETABLE) => {
-    const res = await api.register(name, email, password);
-    const token = res.access_token;
-    localStorage.setItem('unipilot_token', token);
+    let clientUser = null;
+    const signUpRes = await authClient.signUp.email({ name, email, password });
+    if (signUpRes?.error) {
+      throw new Error(signUpRes.error.message || 'Registration failed.');
+    }
+
+    const token = await getNeonAuthToken();
+    if (token) {
+      localStorage.setItem('unipilot_token', token);
+    }
     localStorage.setItem('unipilot_local_mode', 'student');
 
-    let clientUser = toClientUser(res.user);
+    const profile = await api.getProfile().catch(() => signUpRes?.data?.user || { name, email });
+    clientUser = toClientUser(profile);
+    setIsAdmin(false);
+    sessionStorage.removeItem('admin_token');
+
     if (extraProfile.college || extraProfile.course || extraProfile.semester || extraProfile.profile_extra) {
       try {
         const updated = await api.updateProfile({
@@ -261,47 +329,65 @@ export function AppProvider({ children }) {
     }
     setUser(clientUser);
     setIsAuthenticated(true);
-
-    try {
-      const [backendAtt, backendAct] = await Promise.all([
-        api.getAttendance().catch(() => null),
-        api.getActivities().catch(() => null),
-      ]);
-      if (backendAtt && Array.isArray(backendAtt) && backendAtt.length > 0) {
-        setAttendance(backendAtt);
-      }
-      if (backendAct && Array.isArray(backendAct) && backendAct.length > 0) {
-        setActivities(backendAct);
-      }
-    } catch (e) {}
-
+    await loadStudentData();
     return clientUser;
   };
 
   const loginUser = async (email, password) => {
-    const res = await api.login(email, password);
-    const token = res.access_token;
-    localStorage.setItem('unipilot_token', token);
+    const signInRes = await authClient.signIn.email({ email, password });
+    if (signInRes?.error) {
+      throw new Error(signInRes.error.message || 'Invalid email or password.');
+    }
+
+    const synced = await syncFromNeonSession();
+    if (synced?.user) {
+      return synced.user;
+    }
+
+    // Fallback if Neon Auth token exchange is temporarily unavailable
+    const fallbackUser = toClientUser(signInRes?.data?.user || { email, name: email.split('@')[0] });
+    setUser(fallbackUser);
+    setIsAdmin(false);
+    sessionStorage.removeItem('admin_token');
     localStorage.setItem('unipilot_local_mode', 'student');
-    const clientUser = toClientUser(res.user);
-    localStorage.setItem('unipilot_local_user', JSON.stringify(clientUser));
-    setUser(clientUser);
+    localStorage.setItem('unipilot_local_user', JSON.stringify(fallbackUser));
     setIsAuthenticated(true);
+    return fallbackUser;
+  };
 
-    try {
-      const [backendAtt, backendAct] = await Promise.all([
-        api.getAttendance().catch(() => null),
-        api.getActivities().catch(() => null),
-      ]);
-      if (backendAtt && Array.isArray(backendAtt) && backendAtt.length > 0) {
-        setAttendance(backendAtt);
-      }
-      if (backendAct && Array.isArray(backendAct) && backendAct.length > 0) {
-        setActivities(backendAct);
-      }
-    } catch (e) {}
+  const signInWithGoogle = async (callbackPath = '/dashboard') => {
+    const callbackURL = `${window.location.origin}${callbackPath}`;
+    const res = await authClient.signIn.social({
+      provider: 'google',
+      callbackURL,
+    });
+    if (res?.error) {
+      throw new Error(res.error.message || 'Could not start Google sign-in.');
+    }
+    return res;
+  };
 
-    return clientUser;
+  const requestPasswordReset = async (email) => {
+    const redirectTo = `${window.location.origin}/reset-password`;
+    const res = await authClient.requestPasswordReset({
+      email,
+      redirectTo,
+    });
+    if (res?.error) {
+      throw new Error(res.error.message || 'Could not send password reset email.');
+    }
+    return res;
+  };
+
+  const resetPassword = async (newPassword, token) => {
+    const res = await authClient.resetPassword({
+      newPassword,
+      token,
+    });
+    if (res?.error) {
+      throw new Error(res.error.message || 'Could not reset password.');
+    }
+    return res;
   };
 
   const startStudent = (profile, schedule = EMPTY_TIMETABLE) => {
@@ -328,15 +414,21 @@ export function AppProvider({ children }) {
   };
 
   const startAdmin = () => {
-    localStorage.setItem('unipilot_local_mode', 'admin');
-    setIsAuthenticated(true);
+    if (!isAdmin) return false;
+    return true;
   };
 
-  const logoutUser = () => {
+  const logoutUser = async () => {
+    try {
+      await authClient.signOut();
+    } catch (e) {}
     localStorage.removeItem('unipilot_token');
     localStorage.removeItem('unipilot_local_mode');
     localStorage.removeItem('unipilot_local_user');
     localStorage.removeItem('unipilot_local_timetable');
+    sessionStorage.removeItem('admin_token');
+    sessionStorage.removeItem('unipilot_admin_viewing_student');
+    setIsAdmin(false);
     setIsAuthenticated(false);
     setUser({
       name: 'Student',
@@ -423,7 +515,7 @@ export function AppProvider({ children }) {
   };
 
   const adminUpdateAttendance = async (studentId, subjectId, attendedDelta, heldDelta) => {
-    const adminToken = sessionStorage.getItem('admin_token') || 'admin-unipilot-admin-2024';
+    const adminToken = (await getNeonAuthToken()) || localStorage.getItem('unipilot_token') || '';
     
     // Update active attendance view
     setAttendance(prev => {
@@ -462,7 +554,7 @@ export function AppProvider({ children }) {
   };
 
   const adminSetAttendance = async (studentId, subjectId, attended, held, required = 75) => {
-    const adminToken = sessionStorage.getItem('admin_token') || 'admin-unipilot-admin-2024';
+    const adminToken = (await getNeonAuthToken()) || localStorage.getItem('unipilot_token') || '';
 
     setAttendance(prev => {
       const updated = prev.map(sub => {
@@ -499,7 +591,7 @@ export function AppProvider({ children }) {
   };
 
   const adminAddStudentSubject = async (studentId, subjectData) => {
-    const adminToken = sessionStorage.getItem('admin_token') || 'admin-unipilot-admin-2024';
+    const adminToken = (await getNeonAuthToken()) || localStorage.getItem('unipilot_token') || '';
     const newSub = {
       id: subjectData.id || `sub-${Date.now()}`,
       name: subjectData.name,
@@ -561,6 +653,7 @@ export function AppProvider({ children }) {
       attendance,
       updateAttendance,
       assignments,
+      setAssignments,
       toggleAssignmentStatus,
       hasNewActivityForResume,
       regenerateResume,
@@ -574,6 +667,10 @@ export function AppProvider({ children }) {
       setUser,
       registerUser,
       loginUser,
+      signInWithGoogle,
+      requestPasswordReset,
+      resetPassword,
+      syncFromNeonSession,
       startStudent,
       startAdmin,
       logoutUser,
@@ -586,6 +683,7 @@ export function AppProvider({ children }) {
       isAuthenticated,
       setIsAuthenticated,
       quizResults,
+      setQuizResults,
       addQuizResult,
       isAdmin,
       adminViewingStudent,

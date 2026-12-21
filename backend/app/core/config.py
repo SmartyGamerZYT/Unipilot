@@ -16,6 +16,11 @@ class Settings(BaseSettings):
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7  # 7 days
 
+    # Neon Auth (Managed Better Auth)
+    NEON_AUTH_BASE_URL: str = "https://ep-crimson-surf-billfdrq.neonauth.c-5.ap-southeast-1.aws.neon.tech/neondb/auth"
+    NEON_AUTH_JWKS_URL: str = "https://ep-crimson-surf-billfdrq.neonauth.c-5.ap-southeast-1.aws.neon.tech/neondb/auth/.well-known/jwks.json"
+    ADMIN_EMAIL: str = "kshitijpawar33@gmail.com"
+
     # OpenRouter AI (free models) - reads from .env
     GEMINI_API_KEY: str = ""
     GEMINI_MODEL: str = "gemini-2.5-flash"

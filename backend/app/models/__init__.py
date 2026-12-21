@@ -4,6 +4,7 @@ from backend.app.models.activity import ActivityItem
 from backend.app.models.planner import StudyTask
 from backend.app.models.notes import NoteDocument
 from backend.app.models.learning_workspace import LearningWorkspace
+from backend.app.models.workspace_record import WorkspaceRecord
 
 __all__ = [
     "User",
@@ -13,4 +14,5 @@ __all__ = [
     "StudyTask",
     "NoteDocument",
     "LearningWorkspace",
+    "WorkspaceRecord",
 ]

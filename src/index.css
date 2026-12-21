@@ -108,6 +108,107 @@ button:disabled.bg-indigo-600,button:disabled.bg-violet-600,button:disabled.bg-s
 .attendance-course-selected { background-color:var(--accent-soft) !important; border-color:var(--accent-border) !important; }
 .status-dot { border-radius:50% !important; }
 .dashboard-greeting { color:var(--ink) !important; }
+
+.learning-workspace .learning-surface,
+.learning-workspace article,
+.learning-workspace .learning-tile {
+  transition: border-color 180ms ease, box-shadow 220ms ease, transform 220ms ease;
+}
+.learning-workspace .learning-surface:hover,
+.learning-workspace article:hover,
+.learning-workspace .learning-tile:hover {
+  border-color: var(--accent-border) !important;
+  box-shadow: 0 8px 24px rgb(28 25 23 / 10%), 0 2px 6px rgb(28 25 23 / 6%);
+}
+.learning-workspace article:hover,
+.learning-workspace .learning-tile:hover { transform: translateY(-2px); }
+.learning-workspace button:not(.flip-card):not(:disabled) {
+  transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+.learning-workspace button:not(.flip-card):not(:disabled):hover {
+  box-shadow: 0 4px 12px rgb(28 25 23 / 10%);
+}
+.learning-workspace > .learning-surface {
+  animation: learning-enter 300ms cubic-bezier(.2,.7,.2,1) both;
+}
+.learning-workspace svg g[role="button"]:hover rect {
+  stroke: #84cc16;
+  stroke-width: 2.5px;
+}
+@keyframes learning-enter {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.flip-card {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  perspective: 1100px;
+  border-radius: 18px;
+  cursor: pointer;
+}
+.flip-card-inner {
+  display: grid;
+  transform-style: preserve-3d;
+  transition: transform 480ms cubic-bezier(.2,.7,.2,1);
+}
+.flip-card.is-flipped .flip-card-inner { transform: rotateY(180deg); }
+.flip-card-face {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 190px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  color: var(--ink);
+  background: var(--surface);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  box-shadow: 0 2px 6px rgb(28 25 23 / 6%);
+  transition: box-shadow 200ms ease, border-color 200ms ease;
+}
+.flip-card-back {
+  transform: rotateY(180deg);
+  background: color-mix(in srgb, var(--accent) 18%, var(--surface));
+  border-color: var(--accent-border);
+}
+.flip-card:hover .flip-card-face,
+.flip-card:focus-visible .flip-card-face {
+  border-color: var(--accent-border);
+  box-shadow: 0 10px 26px rgb(28 25 23 / 16%), 0 2px 6px rgb(28 25 23 / 8%);
+}
+.flip-card-heading, .flip-card-footer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+.flip-card-heading { justify-content: space-between; }
+.flip-card-content { font-size: 15px; font-weight: 600; line-height: 1.55; overflow-wrap: anywhere; }
+.flip-card-footer { border-top: 1px solid var(--line); padding-top: 10px; }
+.flip-card-footer svg { transition: transform 250ms ease; }
+.flip-card:hover .flip-card-footer svg { transform: rotate(90deg); }
+.flip-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .learning-workspace .learning-surface, .learning-workspace article,
+  .learning-workspace .learning-tile, .learning-workspace button,
+  .flip-card-inner, .flip-card-face, .flip-card-footer svg { transition: none !important; }
+  .learning-workspace > .learning-surface { animation: none !important; }
+  .flip-card.is-flipped .flip-card-inner { transform: none; }
+  .flip-card-back { transform: none; visibility: hidden; }
+  .flip-card.is-flipped .flip-card-front { visibility: hidden; }
+  .flip-card.is-flipped .flip-card-back { visibility: visible; }
+}
 .dashboard-subtitle,.page-subtitle { color:var(--muted) !important; }
 .auth-page { background:var(--canvas) !important; color:var(--ink) !important; }
 .auth-brand h1,.auth-brand p { color:var(--ink) !important; }

@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { 
   ArrowRight, 
   CalendarDays, 
@@ -22,11 +22,29 @@ import ThemeToggle from '../components/ThemeToggle';
 
 const EMPTY_TIMETABLE = { Monday: [], Tuesday: [], Wednesday: [], Thursday: [], Friday: [] };
 
+function GoogleMark() {
+  return <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true">
+    <path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.4-.2-2.1H12v4h5.4a4.7 4.7 0 0 1-2 3.1v2.6h3.3c1.9-1.8 2.9-4.4 2.9-7.6z" />
+    <path fill="#34A853" d="M12 22c2.7 0 5-.9 6.7-2.4l-3.3-2.6c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.2H3v2.7A10 10 0 0 0 12 22z" />
+    <path fill="#FBBC05" d="M6.4 13.8a6 6 0 0 1 0-3.6V7.5H3a10 10 0 0 0 0 9l3.4-2.7z" />
+    <path fill="#EA4335" d="M12 6c1.5 0 2.8.5 3.9 1.5l2.9-2.9A9.7 9.7 0 0 0 12 2a10 10 0 0 0-9 5.5l3.4 2.7C7.2 7.8 9.4 6 12 6z" />
+  </svg>;
+}
+
 export default function LandingPage() {
   const navigate = useNavigate();
-  const { registerUser, loginUser, startStudent, startAdmin } = useApp();
+  const location = useLocation();
+  const {
+    registerUser,
+    loginUser,
+    signInWithGoogle,
+    requestPasswordReset,
+    resetPassword,
+    startStudent,
+    startAdmin,
+  } = useApp();
 
-  // Modes: 'register' | 'login' | 'guest' | 'admin'
+  // Modes: 'register' | 'login' | 'forgot' | 'reset' | 'guest' | 'admin'
   const [mode, setMode] = useState('register');
 
   // Form states
@@ -46,6 +64,11 @@ export default function LandingPage() {
     subscriptionPlan: '1 month',
   });
   const [loginForm, setLoginForm] = useState({ email: '', password: '' });
+  const [loginNotice, setLoginNotice] = useState('');
+  const [forgotEmail, setForgotEmail] = useState('');
+  const [resetToken, setResetToken] = useState('');
+  const [resetForm, setResetForm] = useState({ newPassword: '', confirmPassword: '' });
+  const [showResetPassword, setShowResetPassword] = useState(false);
   const [showRegisterPassword, setShowRegisterPassword] = useState(false);
   const [showLoginPassword, setShowLoginPassword] = useState(false);
   const [classInfo, setClassInfo] = useState({ day: 'Monday', subject: '', time: '', room: '' });
@@ -53,6 +76,19 @@ export default function LandingPage() {
 
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const token = params.get('token');
+    const urlError = params.get('error');
+    if (location.pathname === '/reset-password' || token) {
+      setMode('reset');
+      setResetToken(token || '');
+      if (urlError) {
+        setErrorMessage('This password reset link is invalid or has expired.');
+      }
+    }
+  }, [location.pathname, location.search]);
 
   const addClass = () => {
     if (!classInfo.subject.trim() || !classInfo.time.trim()) return;
@@ -126,6 +162,66 @@ export default function LandingPage() {
     navigate('/dashboard');
   };
 
+  const handleGoogleSignIn = async () => {
+    setErrorMessage('');
+    setLoginNotice('');
+    setLoading(true);
+    try {
+      await signInWithGoogle('/dashboard');
+    } catch (err) {
+      console.error('Google sign-in failed:', err);
+      setErrorMessage(err.message || 'Could not start Google sign-in.');
+      setLoading(false);
+    }
+  };
+
+  const handleForgotPassword = async (e) => {
+    e.preventDefault();
+    setErrorMessage('');
+    setLoginNotice('');
+    setLoading(true);
+    try {
+      await requestPasswordReset(forgotEmail.trim());
+      setLoginNotice('Password reset instructions have been sent if an account exists for that email.');
+    } catch (err) {
+      console.error('Password reset request failed:', err);
+      setErrorMessage(err.message || 'Could not send password reset email.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResetPassword = async (e) => {
+    e.preventDefault();
+    setErrorMessage('');
+    setLoginNotice('');
+    if (!resetToken) {
+      setErrorMessage('Missing reset token. Please open the link from your email.');
+      return;
+    }
+    if (resetForm.newPassword.length < 8) {
+      setErrorMessage('Password must be at least 8 characters long.');
+      return;
+    }
+    if (resetForm.newPassword !== resetForm.confirmPassword) {
+      setErrorMessage('Passwords do not match.');
+      return;
+    }
+    setLoading(true);
+    try {
+      await resetPassword(resetForm.newPassword, resetToken);
+      setLoginNotice('Your password has been updated. Please sign in with your new password.');
+      setResetForm({ newPassword: '', confirmPassword: '' });
+      setMode('login');
+      navigate('/auth', { replace: true });
+    } catch (err) {
+      console.error('Password reset failed:', err);
+      setErrorMessage(err.message || 'Could not reset password. The link may have expired.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <main className="auth-page relative min-h-screen overflow-hidden bg-darkBg px-4 py-6 text-slate-900 sm:px-6">
       {/* Header */}
@@ -168,26 +264,8 @@ export default function LandingPage() {
               <KeyRound className="h-3.5 w-3.5" />
               <span>Sign In</span>
             </button>
-            <button
-              type="button"
-              onClick={() => { setMode('guest'); setErrorMessage(''); }}
-              className={`flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition-all ${
-                mode === 'guest' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <Zap className="h-3.5 w-3.5" />
-              <span>Quick Demo</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => { setMode('admin'); setErrorMessage(''); }}
-              className={`flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition-all ${
-                mode === 'admin' ? 'bg-white text-violet-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <ShieldCheck className="h-3.5 w-3.5" />
-              <span>Admin Portal</span>
-            </button>
+
+
           </div>
 
           {/* Error Banner */}
@@ -393,6 +471,17 @@ export default function LandingPage() {
                   Sign In here
                 </button>
               </p>
+
+              <div className="mt-4">
+                <button
+                  type="button"
+                  disabled={loading}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-darkBorder bg-darkCard px-4 py-3 text-sm font-semibold text-black transition hover:shadow-md disabled:opacity-50"
+                  onClick={handleGoogleSignIn}
+                >
+                  <GoogleMark /> Continue with Google
+                </button>
+              </div>
             </form>
           )}
 
@@ -440,6 +529,21 @@ export default function LandingPage() {
                   </div>
                 </label>
 
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    className="text-xs font-semibold text-black underline"
+                    onClick={() => {
+                      setForgotEmail(loginForm.email || '');
+                      setErrorMessage('');
+                      setLoginNotice('');
+                      setMode('forgot');
+                    }}
+                  >
+                    Forgot password?
+                  </button>
+                </div>
+
                 <button
                   type="submit"
                   disabled={loading}
@@ -449,6 +553,16 @@ export default function LandingPage() {
                   <span>{loading ? 'Authenticating...' : 'Sign In'}</span>
                   {!loading && <ArrowRight className="h-4 w-4" />}
                 </button>
+
+                <button
+                  type="button"
+                  disabled={loading}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-darkBorder bg-darkCard px-4 py-3 text-sm font-semibold text-black transition hover:shadow-md disabled:opacity-50"
+                  onClick={handleGoogleSignIn}
+                >
+                  <GoogleMark /> Sign in with Google
+                </button>
+                {loginNotice && <p role="status" className="text-sm text-emerald-700 font-medium">{loginNotice}</p>}
 
                 <p className="mt-4 text-center text-xs text-slate-500">
                   Don't have an account yet?{' '}
@@ -464,57 +578,126 @@ export default function LandingPage() {
             </form>
           )}
 
-          {/* TAB 3: GUEST DEMO */}
-          {mode === 'guest' && (
-            <form onSubmit={handleGuestStart}>
+          {/* TAB 3: FORGOT PASSWORD */}
+          {mode === 'forgot' && (
+            <form onSubmit={handleForgotPassword}>
               <div className="text-center">
-                <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 border border-amber-200 text-amber-600 shadow-sm">
-                  <Zap className="h-5 w-5" />
+                <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 border border-indigo-200 text-indigo-600 shadow-sm">
+                  <Mail className="h-5 w-5" />
                 </div>
-                <h1 className="text-2xl font-extrabold text-slate-900 sm:text-3xl">Instant Demo Session</h1>
+                <h1 className="text-2xl font-extrabold text-slate-900 sm:text-3xl">Reset your password</h1>
+                <p className="mt-1 text-xs text-slate-600">Enter your email address and we will send you a password reset link.</p>
               </div>
 
-              <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <label className="sm:col-span-2">
-                  <span className="mb-1 block text-xs font-semibold text-slate-700">Your Full Name *</span>
+              <div className="mt-6 space-y-4 max-w-md mx-auto">
+                <label className="block">
+                  <span className="mb-1 block text-xs font-semibold text-slate-700">Email Address</span>
+                  <div className="relative">
+                    <Mail className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                    <input
+                      required
+                      type="email"
+                      value={forgotEmail}
+                      onChange={(e) => setForgotEmail(e.target.value)}
+                      placeholder="student@example.com"
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-10 pr-3.5 py-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-100"
+                    />
+                  </div>
+                </label>
+
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-sky-600 px-5 py-3.5 text-sm font-bold text-white shadow-md shadow-indigo-600/20 transition hover:brightness-105 active:scale-[0.99] disabled:opacity-50"
+                >
+                  {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                  <span>{loading ? 'Sending Link...' : 'Send Reset Link'}</span>
+                </button>
+
+                {loginNotice && <p role="status" className="text-sm text-emerald-700 font-medium">{loginNotice}</p>}
+
+                <p className="mt-4 text-center text-xs text-slate-500">
+                  Remembered your password?{' '}
+                  <button
+                    type="button"
+                    onClick={() => { setMode('login'); setErrorMessage(''); setLoginNotice(''); }}
+                    className="font-bold text-indigo-600 hover:underline"
+                  >
+                    Back to Sign In
+                  </button>
+                </p>
+              </div>
+            </form>
+          )}
+
+          {/* TAB 4: RESET PASSWORD */}
+          {mode === 'reset' && (
+            <form onSubmit={handleResetPassword}>
+              <div className="text-center">
+                <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 border border-indigo-200 text-indigo-600 shadow-sm">
+                  <Lock className="h-5 w-5" />
+                </div>
+                <h1 className="text-2xl font-extrabold text-slate-900 sm:text-3xl">Choose a new password</h1>
+                <p className="mt-1 text-xs text-slate-600">Enter a new password of at least 8 characters.</p>
+              </div>
+
+              <div className="mt-6 space-y-4 max-w-md mx-auto">
+                <label className="block">
+                  <span className="mb-1 block text-xs font-semibold text-slate-700">New Password</span>
+                  <div className="relative">
+                    <Lock className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                    <input
+                      required
+                      minLength={8}
+                      type={showResetPassword ? 'text' : 'password'}
+                      value={resetForm.newPassword}
+                      onChange={(e) => setResetForm({ ...resetForm, newPassword: e.target.value })}
+                      placeholder="At least 8 characters"
+                      className="w-full rounded-lg border border-slate-200 bg-white pl-10 pr-11 py-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-rose-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-100"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowResetPassword((visible) => !visible)}
+                      aria-label={showResetPassword ? 'Hide password' : 'Show password'}
+                      className="absolute right-3 top-2.5 text-slate-500 hover:text-rose-600"
+                    >
+                      {showResetPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
+                </label>
+
+                <label className="block">
+                  <span className="mb-1 block text-xs font-semibold text-slate-700">Confirm New Password</span>
                   <input
                     required
-                    type="text"
-                    value={profile.name}
-                    onChange={(e) => setProfile({ ...profile, name: e.target.value })}
-                    placeholder="e.g. Swaraj Shah"
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none"
+                    minLength={8}
+                    type={showResetPassword ? 'text' : 'password'}
+                    value={resetForm.confirmPassword}
+                    onChange={(e) => setResetForm({ ...resetForm, confirmPassword: e.target.value })}
+                    placeholder="Re-enter your new password"
+                    className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-rose-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-100"
                   />
                 </label>
-                <label>
-                  <span className="mb-1 block text-xs font-semibold text-slate-700">University / College</span>
-                  <input
-                    type="text"
-                    value={profile.college}
-                    onChange={(e) => setProfile({ ...profile, college: e.target.value })}
-                    placeholder="SIWS College"
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none"
-                  />
-                </label>
-                <label>
-                  <span className="mb-1 block text-xs font-semibold text-slate-700">Branch / Program</span>
-                  <input
-                    type="text"
-                    value={profile.course}
-                    onChange={(e) => setProfile({ ...profile, course: e.target.value })}
-                    placeholder="Computer Science"
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none"
-                  />
-                </label>
-              </div>
 
-              <button
-                type="submit"
-                className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-5 py-3.5 text-sm font-bold text-white shadow-md shadow-amber-500/20 transition hover:brightness-105 active:scale-[0.99]"
-              >
-                <span>Launch Demo Dashboard</span>
-                <ArrowRight className="h-4 w-4" />
-              </button>
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-sky-600 px-5 py-3.5 text-sm font-bold text-white shadow-md shadow-indigo-600/20 transition hover:brightness-105 active:scale-[0.99] disabled:opacity-50"
+                >
+                  {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                  <span>{loading ? 'Updating Password...' : 'Update Password'}</span>
+                </button>
+
+                <p className="mt-4 text-center text-xs text-slate-500">
+                  <button
+                    type="button"
+                    onClick={() => { setMode('login'); setErrorMessage(''); setLoginNotice(''); navigate('/auth', { replace: true }); }}
+                    className="font-bold text-indigo-600 hover:underline"
+                  >
+                    Back to Sign In
+                  </button>
+                </p>
+              </div>
             </form>
           )}
 

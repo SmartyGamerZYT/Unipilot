@@ -52,3 +52,16 @@ button:focus-visible, a:focus-visible { outline: 2px solid #84cc16; outline-offs
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+.card, .glass-card, .stat-tile, .profile-card, .questionnaire-card, .question-item, .option-btn {
+  transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease;
+}
+.card:hover, .glass-card:hover, .stat-tile:hover, .profile-card:hover,
+.questionnaire-card:hover, .question-item:hover, .option-btn:hover {
+  border-color: var(--primary-border);
+  box-shadow: 0 8px 22px rgba(28, 25, 23, .12);
+}
+.profile-card:hover, .stat-tile:hover, .option-btn:hover { transform: translateY(-2px); }
+@media (prefers-reduced-motion: reduce) {
+  .profile-card:hover, .stat-tile:hover, .option-btn:hover { transform: none; }
+}

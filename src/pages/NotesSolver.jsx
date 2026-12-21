@@ -1,12 +1,14 @@
-﻿import React, { useState } from 'react';
+﻿import { workspaceStorage } from '../services/workspaceStorage';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
-  UploadCloud, FileText, Sparkles, CheckCircle2, Clock, RotateCw,
+  UploadCloud, FileText, Sparkles, CheckCircle2, Clock,
   HelpCircle, Layers, MessageSquare, Check, X, ArrowRight,
   BookOpen, RefreshCw, Brain, Trophy, AlertCircle
 } from 'lucide-react';
 import { api } from '../services/api';
 import { useApp } from '../context/AppContext';
+import Flashcard from '../components/Flashcard';
 
 
 function getLocalSmartContent(title, subject) {
@@ -117,21 +119,27 @@ export default function NotesSolver() {
 
   const [docs, setDocs] = useState(() => {
     try {
-      const saved = localStorage.getItem('unipilot_notes_docs');
+      const saved = workspaceStorage.getItem('unipilot_notes_docs');
       return saved ? JSON.parse(saved) : [];
     } catch (e) { return []; }
   });
 
-  const [docSummaries, setDocSummaries] = useState({});
-  const [docCards, setDocCards] = useState({});
-  const [docQuizzes, setDocQuizzes] = useState({});
+  const generatedKey = `unipilot_notes_generated_${user.id}`;
+  const [generated] = useState(() => {
+    try { return JSON.parse(workspaceStorage.getItem(generatedKey) || '{}'); } catch { return {}; }
+  });
+  const [docSummaries, setDocSummaries] = useState(generated.summaries || {});
+  const [docCards, setDocCards] = useState(generated.cards || {});
+  const [docQuizzes, setDocQuizzes] = useState(generated.quizzes || {});
+  React.useEffect(() => {
+    workspaceStorage.setItem(generatedKey, JSON.stringify({ summaries: docSummaries, cards: docCards, quizzes: docQuizzes }));
+  }, [generatedKey, docSummaries, docCards, docQuizzes]);
   const [isLoadingSummary, setIsLoadingSummary] = useState(false);
   const [isLoadingCards, setIsLoadingCards] = useState(false);
   const [isLoadingQuiz, setIsLoadingQuiz] = useState(false);
   const [summaryError, setSummaryError] = useState('');
   const [quizError, setQuizError] = useState('');
 
-  const [flippedCards, setFlippedCards] = useState({});
 
   // Quiz state
   const [quizIndex, setQuizIndex] = useState(0);
@@ -144,11 +152,11 @@ export default function NotesSolver() {
     id: 'placeholder', title: 'No document selected', subject: 'Upload a document to start', status: 'Ready'
   };
 
-  const currentFlashcards = docCards[selectedDocId] || [
+  const currentFlashcards = docCards[selectedDocId || activeDoc.id] || [
     { id: 1, front: 'Upload a document first to generate flashcards.', back: 'Use the Upload Notes button or drag-and-drop zone to add your study material.' }
   ];
 
-  const currentQuiz = docQuizzes[selectedDocId] || null;
+  const currentQuiz = docQuizzes[selectedDocId || activeDoc.id] || null;
 
   const handleAnswerClick = (optIdx) => {
     if (selectedAnswer !== null) return;
@@ -216,7 +224,7 @@ export default function NotesSolver() {
       };
       setDocs(prev => {
         const updated = [newDoc, ...prev];
-        try { localStorage.setItem('unipilot_notes_docs', JSON.stringify(updated)); } catch (e) {}
+        try { workspaceStorage.setItem('unipilot_notes_docs', JSON.stringify(updated)); } catch (e) {}
         return updated;
       });
       setSelectedDocId(newDoc.id);
@@ -265,7 +273,7 @@ export default function NotesSolver() {
       if (valid.length > 0) {
         const cards = valid.map((c, i) => ({ id: i + 1, front: c.front, back: c.back }));
         setDocCards(prev => ({ ...prev, [selectedDocId || activeDoc.id]: cards }));
-        try { localStorage.setItem('unipilot_notes_flashcards', JSON.stringify({ docTitle: activeDoc.title, subject: activeDoc.subject, cards })); } catch {}
+        try { workspaceStorage.setItem('unipilot_notes_flashcards', JSON.stringify({ docTitle: activeDoc.title, subject: activeDoc.subject, cards })); } catch {}
         return;
       }
       throw new Error('Local fallback');
@@ -485,30 +493,9 @@ export default function NotesSolver() {
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {currentFlashcards.map((card) => {
-                      const isFlipped = flippedCards[card.id];
-                      return (
-                        <div key={card.id}
-                          onClick={() => setFlippedCards({ ...flippedCards, [card.id]: !isFlipped })}
-                          className="min-h-[170px] p-5 rounded-3xl bg-darkCard border border-darkBorder hover:border-indigo-500/50 cursor-pointer flex flex-col justify-between transition-all group shadow-md">
-                          <div className="flex items-center justify-between text-[10px] font-bold text-slate-500">
-                            <span className="uppercase">Card #{card.id}</span>
-                            <span className="text-indigo-400 group-hover:underline">{isFlipped ? 'Show Front' : 'Show Answer'}</span>
-                          </div>
-                          <div className="my-auto py-2">
-                            {isFlipped ? (
-                              <p className="text-xs sm:text-sm font-bold text-emerald-950 leading-relaxed bg-emerald-50 p-3 rounded-xl border border-emerald-300">{card.back}</p>
-                            ) : (
-                              <p className="text-xs sm:text-sm font-bold text-black leading-relaxed">{card.front}</p>
-                            )}
-                          </div>
-                          <div className="pt-2 border-t border-darkBorder/40 flex items-center justify-between text-[10px] text-slate-500">
-                            <span>{isFlipped ? ' Answer' : '? Question'}</span>
-                            <RotateCw className="w-3 h-3 text-slate-700 group-hover:rotate-180 transition-transform" />
-                          </div>
-                        </div>
-                      );
-                    })}
+                    {currentFlashcards.map((card, index) => (
+                      <Flashcard key={`${selectedDocId}-${card.id ?? index}`} front={card.front} back={card.back} label={`Card ${index + 1}`} />
+                    ))}
                   </div>
                 </div>
               )}

@@ -11,14 +11,15 @@ import {
   UserCircle2, 
   ArrowUpRight,
   RefreshCw,
-  HeartPulse
+  HeartPulse,
+  ShieldCheck
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import UserAvatar from './UserAvatar';
 import { learningTabs } from '../learningTabs';
 
 export default function Sidebar() {
-  const { user, hasNewActivityForResume } = useApp();
+  const { user, hasNewActivityForResume, isAdmin } = useApp();
 
   const navItems = [
     { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -87,6 +88,9 @@ export default function Sidebar() {
         {navItems.slice(7).map((item) => (
           <NavLinkItem key={item.to} item={item} />
         ))}
+        {isAdmin && (
+          <NavLinkItem item={{ to: '/admin', label: 'Admin Portal', icon: ShieldCheck, highlight: true }} />
+        )}
       </nav>
 
       {/* Sync Status Banner */}

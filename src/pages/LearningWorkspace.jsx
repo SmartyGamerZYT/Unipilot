@@ -1,3 +1,4 @@
+import { workspaceStorage } from '../services/workspaceStorage';
 import React, { useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { BookOpen, ClipboardCheck, FileText, GitBranch, GraduationCap, Layers, MessageSquare, Pencil, Target } from 'lucide-react';
@@ -7,19 +8,16 @@ import { useLearningMode } from '../context/LearningModeContext';
 import { learningTabs as tabs } from '../learningTabs';
 import DiagramStudio from '../components/DiagramStudio';
 import { KnowledgeExplorer, TopicVideos } from '../components/LearningExplorer';
+import Flashcard from '../components/Flashcard';
+import RevisionPractice, { TopicKeywords } from '../components/RevisionPractice';
+import PerformanceInsights from '../components/PerformanceInsights';
 
 const read = (key, fallback) => {
-  try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
-};
-const words = (text) => [...new Set((text.toLowerCase().match(/[a-z0-9]+/g) || []).filter((word) => word.length > 3))];
-const scoreAnswer = (answer, expected) => {
-  const terms = words(expected).slice(0, 12);
-  const matched = terms.filter((term) => words(answer).includes(term));
-  return { matched, missing: terms.filter((term) => !matched.includes(term)), percent: terms.length ? Math.round(matched.length / terms.length * 100) : 0 };
+  try { return JSON.parse(workspaceStorage.getItem(key)) ?? fallback; } catch { return fallback; }
 };
 const button = 'rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-white transition hover:opacity-85 disabled:opacity-50';
 const field = 'w-full rounded-lg border border-darkBorder bg-white px-3 py-2 text-sm text-black';
-const panel = 'rounded-2xl border border-darkBorder bg-darkCard p-5 space-y-4';
+const panel = 'learning-surface rounded-2xl border border-darkBorder bg-darkCard p-5 space-y-4';
 const layerNames = [
   ['overview', 'Overview'], ['definition', 'Definition'], ['mechanism', 'How it works'],
   ['examples', 'Examples'], ['applications', 'Applications'], ['limitations', 'Limitations'],
@@ -31,12 +29,26 @@ function MockExam({ topics, onFinish }) {
   const [clock, setClock] = useState(Date.now());
   const [answers, setAnswers] = useState({});
   const [finished, setFinished] = useState(false);
+  const [started, setStarted] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
   const [minutes, setMinutes] = useState(15);
   const questions = topics.slice(0, 5);
-  const finish = () => {
-    const scores = questions.map((topic) => ({ title: topic.title, ...scoreAnswer(answers[topic.id] || '', topic.text || topic.title) }));
-    setFinished(true); setDeadline(null);
-    onFinish({ percent: Math.round(scores.reduce((sum, item) => sum + item.percent, 0) / Math.max(scores.length, 1)), matched: [], missing: [], breakdown: scores });
+  const finish = async () => {
+    if (busy) return;
+    setDeadline(null); setBusy(true); setError('');
+    try {
+      const scores = await Promise.all(questions.map(async (topic) => {
+        const answer = answers[topic.id] || '';
+        if (!answer.trim()) return { title: topic.title, percent: 0 };
+        if (!topic.text) throw new Error(`Add source notes for ${topic.title} before marking.`);
+        const grade = await api.checkExamAnswer(topic.title, topic.text, answer, `Explain ${topic.title} with an example.`);
+        return { title: topic.title, percent: grade.score, rubric: grade.rubric, feedback: grade.feedback };
+      }));
+      setFinished(true);
+      onFinish({ percent: Math.round(scores.reduce((sum, item) => sum + item.percent, 0) / Math.max(scores.length, 1)), matched: [], missing: [], breakdown: scores });
+    } catch (err) { setError(err.message || 'Mock marking is unavailable. Retry submission.'); }
+    finally { setBusy(false); }
   };
   React.useEffect(() => {
     if (!deadline) return;
@@ -47,10 +59,10 @@ function MockExam({ topics, onFinish }) {
     if (deadline && clock >= deadline) finish();
   }, [clock, deadline]);
   if (!questions.length) return <p className="text-sm text-slate-600">Upload notes to create a mock exam.</p>;
-  if (finished) return <button className={button} onClick={() => { setFinished(false); setAnswers({}); }}>Start another mock</button>;
-  if (!deadline) return <div className="flex flex-wrap items-end gap-3">
+  if (finished) return <button className={button} onClick={() => { setFinished(false); setStarted(false); setAnswers({}); }}>Start another mock</button>;
+  if (!started) return <div className="flex flex-wrap items-end gap-3">
     <label className="text-sm">Time limit in minutes<input type="number" min="1" max="180" value={minutes} onChange={(event) => setMinutes(event.target.value)} className="block w-24 rounded-lg border border-darkBorder bg-white p-2" /></label>
-    <button className={button} onClick={() => { const current = Date.now(); setClock(current); setDeadline(current + Math.min(180, Math.max(1, Number(minutes) || 15)) * 60000); }}>Start mock exam</button>
+    <button className={button} onClick={() => { const current = Date.now(); setStarted(true); setClock(current); setDeadline(current + Math.min(180, Math.max(1, Number(minutes) || 15)) * 60000); }}>Start mock exam</button>
   </div>;
   const seconds = Math.max(0, Math.ceil((deadline - clock) / 1000));
   return <div className="space-y-3">
@@ -58,7 +70,8 @@ function MockExam({ topics, onFinish }) {
     {questions.map((topic, index) => <label key={topic.id} className="block text-sm font-semibold">{index + 1}. Explain {topic.title} with an example.
       <textarea className={`${field} mt-2`} rows={4} value={answers[topic.id] || ''} onChange={(event) => setAnswers({ ...answers, [topic.id]: event.target.value })} />
     </label>)}
-    <button className={button} onClick={finish}>Submit mock exam</button>
+    <button className={button} disabled={busy} onClick={finish}>{busy ? 'Marking…' : 'Submit mock exam'}</button>
+    {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
   </div>;
 }
 
@@ -125,7 +138,6 @@ export default function LearningWorkspace() {
   const [outputs, setOutputs] = useState({});
   const [layers, setLayers] = useState({});
   const [cardIndex, setCardIndex] = useState(0);
-  const [flipped, setFlipped] = useState(false);
   const [quizIndex, setQuizIndex] = useState(0);
   const [quizChoice, setQuizChoice] = useState(null);
   const [quizHits, setQuizHits] = useState(0);
@@ -151,13 +163,13 @@ export default function LearningWorkspace() {
         if (remote.saved) {
           const restored = { attempts: [], links: [], topics: [], ...remote.saved };
           setSaved(restored);
-          try { localStorage.setItem(storageKey, JSON.stringify(restored)); } catch {}
+          try { workspaceStorage.setItem(storageKey, JSON.stringify(restored)); } catch {}
         }
         if (Array.isArray(remote.docs)) {
           const localNotes = read('unipilot_notes_docs', []).filter((doc) => doc.ownerId === user.id);
           const merged = [...remote.docs, ...localNotes.filter((doc) => !remote.docs.some((item) => item.id === doc.id))];
           setDocs(merged);
-          try { localStorage.setItem('unipilot_notes_docs', JSON.stringify(merged)); } catch {}
+          try { workspaceStorage.setItem('unipilot_notes_docs', JSON.stringify(merged)); } catch {}
         }
         setLayers(remote.layers || {}); setOutputs(remote.outputs || {});
       }
@@ -172,7 +184,7 @@ export default function LearningWorkspace() {
       setSyncState('offline');
     });
   }, [saved, docs, layers, outputs, syncState]);
-  const update = (next) => { setSaved(next); try { localStorage.setItem(storageKey, JSON.stringify(next)); } catch {} };
+  const update = (next) => { setSaved(next); try { workspaceStorage.setItem(storageKey, JSON.stringify(next)); } catch {} };
   const uploadDocument = async (event) => {
     const file = event.target.files?.[0];
     event.target.value = '';
@@ -183,7 +195,7 @@ export default function LearningWorkspace() {
       const doc = { id: `doc-${Date.now()}`, ownerId: user.id, title: file.name.replace(/\.[^/.]+$/, ''), subject: librarySubject.trim() || 'Uploaded Document',
         syllabusText: extracted.text || '', sourcePages: extracted.pages || [], textTruncated: !!extracted.truncated, size: `${(file.size / 1024).toFixed(1)} KB`, pages: extracted.pages?.length || '—', status: 'Ready', uploadedAt: 'Just now' };
       const next = [doc, ...docs];
-      localStorage.setItem('unipilot_notes_docs', JSON.stringify(next));
+      workspaceStorage.setItem('unipilot_notes_docs', JSON.stringify(next));
       setDocs(next); setMessage('Document added to the library and Notes.');
     } catch (err) { setError(err.message || 'Could not add this document.'); } finally { setBusy(false); }
   };
@@ -215,7 +227,8 @@ export default function LearningWorkspace() {
   const learning = attempts.filter((item) => item.mode === 'learning');
   const revision = attempts.filter((item) => item.mode === 'revision');
   const evidence = (value, kind, currentMode = mode) => {
-    const record = { id: Date.now(), topicId: topic.id, title: topic.title, mode: currentMode, kind, percent: value.percent, date: new Date().toISOString(), missing: value.missing || [], breakdown: value.breakdown };
+    const record = { id: Date.now(), topicId: topic.id, title: topic.title, mode: currentMode, kind, percent: value.percent, date: new Date().toISOString(), missing: value.missing || [], breakdown: value.breakdown,
+      rubric: value.rubric, question: value.question, answer: value.answer, followUp: value.followUp, followUpAnswer: value.followUpAnswer };
     update({ ...saved, attempts: [record, ...attempts] });
     setResult(value);
   };
@@ -250,7 +263,7 @@ export default function LearningWorkspace() {
         : await api.generateQuizAI(topic.title, topic.subject, 8, topic.text + (quizMisses.length ? `\nPrior missed questions to revisit: ${quizMisses.join('; ')}` : ''));
       if (!(res.summary || res.flashcards?.length || res.questions?.length)) throw new Error('No usable study material was returned.');
       setOutputs((previous) => ({ ...previous, [`${topic.id}-${studioTab}`]: res }));
-      setCardIndex(0); setFlipped(false); setQuizIndex(0); setQuizChoice(null); setQuizHits(0); setQuizMisses([]);
+      setCardIndex(0); setQuizIndex(0); setQuizChoice(null); setQuizHits(0); setQuizMisses([]);
     } catch (err) { setError(err.message || 'Could not generate study material.'); } finally { setBusy(false); }
   };
   const generateLayers = async () => {
@@ -314,7 +327,7 @@ export default function LearningWorkspace() {
     });
     try {
       const existing = read('unipilot_study_plan', []);
-      localStorage.setItem('unipilot_study_plan', JSON.stringify([...existing, ...blocks]));
+      workspaceStorage.setItem('unipilot_study_plan', JSON.stringify([...existing, ...blocks]));
       window.dispatchEvent(new Event('unipilot-planner-updated'));
       setMessage(`Added ${blocks.length} review sessions to Smart Planner.`);
     } catch { setError('Could not save the revision plan.'); }
@@ -333,7 +346,7 @@ export default function LearningWorkspace() {
   };
 
   if (syncState === 'loading') return <p className="text-sm text-slate-600">Loading learning workspace…</p>;
-  return <div className="space-y-5">
+  return <div className="learning-workspace space-y-5">
     <h1 className="text-2xl font-extrabold text-black">{tabs.find(([id]) => id === tab)?.[1]}</h1>
     {syncState === 'offline' && <p role="alert" className="text-sm text-rose-700">Account sync is unavailable. <button className="underline" onClick={() => setSyncAttempt((value) => value + 1)}>Retry</button></p>}
     {tab === 'library' && <section className={panel}>
@@ -345,7 +358,7 @@ export default function LearningWorkspace() {
       <input className={field} value={librarySearch} onChange={(event) => setLibrarySearch(event.target.value)} placeholder="Search documents" />
       {docs.length ? docs.filter((doc) => `${doc.title} ${doc.subject}`.toLowerCase().includes(librarySearch.toLowerCase())).map((doc) => <article key={doc.id} className="rounded-lg border border-darkBorder p-3"><h3 className="font-semibold text-black">{doc.title}</h3><p className="text-sm text-slate-600">{doc.subject} · {doc.size}</p><details className="mt-2 text-sm"><summary>Preview text</summary><p className="max-h-64 overflow-auto whitespace-pre-wrap">{doc.syllabusText || 'No extracted text.'}</p></details><button className="mt-2 text-sm text-rose-700 underline" onClick={() => {
         const next = docs.filter((item) => item.id !== doc.id);
-        try { localStorage.setItem('unipilot_notes_docs', JSON.stringify(next)); setDocs(next); } catch { setError('Could not update the library.'); }
+        try { workspaceStorage.setItem('unipilot_notes_docs', JSON.stringify(next)); setDocs(next); } catch { setError('Could not update the library.'); }
       }}>Remove</button>
         <button className={`${button} ml-3`} disabled={busy || saved.topics.some((item) => item.documentId === doc.id)} onClick={() => createOutline(doc)}>Create learning outline</button>
       </article>) : <p className="text-sm text-slate-600">No documents yet.</p>}
@@ -374,7 +387,10 @@ export default function LearningWorkspace() {
       <label className="block text-sm font-semibold text-black">Topic<select className={`${field} mt-2`} value={topic?.id || ''} onChange={(event) => selectTopic(event.target.value)}>{!topic && <option value="">No topics yet</option>}{topics.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label>
       {!topic && <Link className="text-sm underline" to="/notes">Upload notes</Link>}
     </div>}
-    {tab === 'loop' && topic && <section className={panel}>
+    {tab === 'loop' && topic && mode === 'learning' && <TopicKeywords key={topic.id} topic={topic} layers={topicLayers} />}
+    {tab === 'loop' && topic && mode === 'revision' && <RevisionPractice key={topic.id} topic={topic}
+      onComplete={(value) => evidence(value, 'Written revision', 'revision')} />}
+    {tab === 'loop' && topic && mode === 'learning' && <section className={panel}>
       <h2 className="font-bold text-black">{mode === 'learning' ? `Step ${step + 1} of ${steps.length}` : 'Exam answer practice'}</h2>
       {!!topic.sourcePages?.length && <p className="text-xs text-slate-600">Source pages {topic.sourcePages.join(', ')}</p>}
       {mode === 'learning' && <button className={button} disabled={busy} onClick={generateLayers}>{busy ? 'Generating…' : 'Generate seven learning layers'}</button>}
@@ -398,7 +414,14 @@ export default function LearningWorkspace() {
         <div className="flex flex-wrap gap-3"><button className={button} disabled={!reviewSchedule.length} onClick={addRevisionPlan}>Add review sessions</button><Link className={button} to="/planner">Open Smart Planner</Link></div></> : <>
         <button className={button} disabled={busy} onClick={generate}>{busy ? 'Generating…' : 'Generate'}</button>
         {studioTab === 'summary' && output && <div className="text-sm"><p className="whitespace-pre-wrap">{output.summary}</p><ul className="list-disc pl-5">{(output.key_takeaways || []).map((point, i) => <li key={i}>{point}</li>)}</ul></div>}
-        {studioTab === 'cards' && output?.flashcards?.[cardIndex] && <div className="space-y-3"><button className="min-h-32 w-full rounded-xl border border-darkBorder bg-white p-5 text-black" onClick={() => setFlipped(!flipped)}>{flipped ? output.flashcards[cardIndex].back : output.flashcards[cardIndex].front}</button><button className={button} onClick={() => { setCardIndex((cardIndex + 1) % output.flashcards.length); setFlipped(false); }}>Next card</button></div>}
+        {studioTab === 'cards' && output?.flashcards?.[cardIndex] && <div className="space-y-4">
+          <Flashcard key={`${topic.id}-${cardIndex}`} {...output.flashcards[cardIndex]} label={`Card ${cardIndex + 1} of ${output.flashcards.length}`} />
+          <div className="flex items-center justify-between gap-3">
+            <button className="rounded-lg border border-darkBorder px-3 py-2 text-sm font-semibold" disabled={cardIndex === 0} onClick={() => setCardIndex(cardIndex - 1)}>Previous</button>
+            <span className="text-xs text-slate-600">{cardIndex + 1} / {output.flashcards.length}</span>
+            <button className={button} onClick={() => setCardIndex((cardIndex + 1) % output.flashcards.length)}>Next card</button>
+          </div>
+        </div>}
         {studioTab === 'quiz' && output?.questions?.[quizIndex] && <div className="space-y-3"><p className="font-semibold">{output.questions[quizIndex].question}</p>{output.questions[quizIndex].options.map((option, index) => <button key={index} className={`block w-full rounded-lg border p-2 text-left text-sm ${quizChoice === index ? 'border-lime-600 bg-lime-50' : 'border-darkBorder'}`} disabled={quizChoice !== null} onClick={() => { setQuizChoice(index); if (index === output.questions[quizIndex].correct) setQuizHits(quizHits + 1); else setQuizMisses((previous) => [...previous, output.questions[quizIndex].question]); }}>{option}</button>)}
           {quizChoice !== null && <><p className="text-sm">{quizChoice === output.questions[quizIndex].correct ? 'Correct' : 'Incorrect'} · {output.questions[quizIndex].explanation}</p><button className={button} onClick={() => { if (quizIndex + 1 < output.questions.length) { setQuizIndex(quizIndex + 1); setQuizChoice(null); } else { evidence({ percent: Math.round(quizHits / output.questions.length * 100), missing: quizMisses, matched: [] }, 'Quiz', 'learning'); setQuizIndex(output.questions.length); } }}>Next</button></>}</div>}
       </>}
@@ -439,6 +462,7 @@ export default function LearningWorkspace() {
           onClick={expandGraph}>Build connections from syllabus</button>
       </section>
     </>}
+    {tab === 'exam' && <PerformanceInsights attempts={attempts} />}
     {['evidence', 'exam'].includes(tab) && <section className={panel}><h2 className="font-bold text-black">{tab === 'evidence' ? 'Learning Evidence' : 'Exam Performance'}</h2>
       {tab === 'exam' && <MockExam topics={topics} onFinish={(value) => {
         const record = { id: Date.now(), topicId: 'mock', title: 'Mock exam', mode: 'revision', kind: 'Timed mock', percent: value.percent, date: new Date().toISOString(), missing: [], breakdown: value.breakdown };

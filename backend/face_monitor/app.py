@@ -2,7 +2,7 @@ import os
 import re
 import json
 from datetime import datetime
-from flask import Flask, render_template, request, jsonify, session
+from flask import Flask, redirect, request, jsonify, session
 from backend.app.core.config import settings
 
 from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
@@ -827,7 +827,8 @@ def generate_clinical_assistant_response(query, screener_data=None, profile_role
 
 @app.route('/')
 def index():
-    return render_template('index.html')
+    theme = request.args.get('theme', 'light')
+    return redirect('/health-monitor/index.html?theme=' + (theme if theme in ('light', 'dark') else 'light'))
 
 @app.route('/api/health', methods=['GET'])
 def health():

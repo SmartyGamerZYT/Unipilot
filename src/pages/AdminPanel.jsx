@@ -6,6 +6,7 @@ import {
   Minus, Eye, X, RefreshCw, AlertCircle, CheckCircle2, LayoutDashboard, Plus, Check, ExternalLink, UserPlus
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { getNeonAuthToken } from '../lib/authClient';
 
 const API_BASE = '/api';
 
@@ -83,8 +84,13 @@ const FALLBACK_STUDENTS = [
 
 async function adminFetch(endpoint, options = {}) {
   const url = `${API_BASE}${endpoint}`;
+  const token = (await getNeonAuthToken()) || localStorage.getItem('unipilot_token') || '';
   const res = await fetch(url, {
-    headers: { 'Content-Type': 'application/json', ...options.headers },
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...options.headers,
+    },
     ...options,
   });
   if (!res.ok) {
@@ -116,12 +122,6 @@ export default function AdminPanel() {
   const [isSavingStudent, setIsSavingStudent] = useState(false);
 
   useEffect(() => {
-    // Ensure admin session is initialized unconditionally
-    sessionStorage.setItem('admin_token', 'admin-unipilot-admin-2024');
-    localStorage.setItem('unipilot_local_mode', 'admin');
-    if (typeof startAdmin === 'function') {
-      startAdmin();
-    }
     loadStudents();
   }, []);
 

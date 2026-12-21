@@ -1,3 +1,4 @@
+import { workspaceStorage } from '../services/workspaceStorage';
 import React, { useMemo, useState } from 'react';
 import { ArrowRight, BriefcaseBusiness, LoaderCircle, Plus, Target } from 'lucide-react';
 import { api } from '../services/api';
@@ -10,11 +11,11 @@ export default function SkillGapRadar({ subjects = [] }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const noteTitles = useMemo(() => {
-    try { return JSON.parse(localStorage.getItem('unipilot_notes_docs') || '[]').map((doc) => `${doc.subject || ''} ${doc.title || ''}`); }
+    try { return JSON.parse(workspaceStorage.getItem('unipilot_notes_docs') || '[]').map((doc) => `${doc.subject || ''} ${doc.title || ''}`); }
     catch { return []; }
   }, []);
   const noteEvidence = useMemo(() => {
-    try { return JSON.parse(localStorage.getItem('unipilot_notes_docs') || '[]').map((doc) => `${doc.subject || ''} ${doc.title || ''} ${(doc.syllabusText || '').slice(0, 6000)}`).slice(0, 10); }
+    try { return JSON.parse(workspaceStorage.getItem('unipilot_notes_docs') || '[]').map((doc) => `${doc.subject || ''} ${doc.title || ''} ${(doc.syllabusText || '').slice(0, 6000)}`).slice(0, 10); }
     catch { return []; }
   }, []);
 
@@ -40,7 +41,7 @@ export default function SkillGapRadar({ subjects = [] }) {
 
   const addProjects = () => {
     if (!result?.projects?.length) return;
-    const existing = JSON.parse(localStorage.getItem('unipilot_gap_projects') || '[]');
+    const existing = JSON.parse(workspaceStorage.getItem('unipilot_gap_projects') || '[]');
     const newProjects = result.projects.map((project, index) => ({
       id: `gap-${Date.now()}-${index}`, title: project.title,
       type: 'Weekend Project', subject: role, day: ['Sat', 'Sun', 'Sat'][index % 3],
@@ -48,7 +49,7 @@ export default function SkillGapRadar({ subjects = [] }) {
       priority: 'This Week', completed: false,
       reason: `Syllabus-to-market project · ${project.skills?.join(', ') || role}`,
     }));
-    localStorage.setItem('unipilot_gap_projects', JSON.stringify([...existing, ...newProjects]));
+    workspaceStorage.setItem('unipilot_gap_projects', JSON.stringify([...existing, ...newProjects]));
     window.dispatchEvent(new Event('unipilot-planner-updated'));
     setError('Weekend projects added to Planner.');
   };

@@ -6,6 +6,7 @@ from backend.face_monitor.app import app as face_monitor_app
 from sqlalchemy import text, inspect
 from backend.app.core.config import settings
 from backend.app.core.database import engine, Base
+from backend.app.routers.workspace_data import router as workspace_data_router
 import backend.app.models  # Import all models to ensure metadata registration
 
 # Import Routers
@@ -61,6 +62,7 @@ app.include_router(copilot.router, prefix=settings.API_V1_STR)
 app.include_router(resume.router, prefix=settings.API_V1_STR)
 app.include_router(planner.router, prefix=settings.API_V1_STR)
 app.include_router(admin.router, prefix=settings.API_V1_STR)
+app.include_router(workspace_data_router)
 app.mount("/api/health-monitor", WSGIMiddleware(face_monitor_app), name="health-monitor")
 
 @app.get("/")

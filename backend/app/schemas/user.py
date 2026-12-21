@@ -39,6 +39,7 @@ class UserUpdate(BaseModel):
 class UserOut(UserBase):
     id: str
     is_active: bool
+    is_admin: bool = False
 
     class Config:
         from_attributes = True

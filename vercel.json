@@ -14,7 +14,7 @@
       "destination": "/api/index.py?__path=:path*"
     },
     {
-      "source": "/:path((?!api/).*)",
+      "source": "/:path((?!api/|health-monitor/).*)",
       "destination": "/index.html"
     }
   ]

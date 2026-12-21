@@ -1,3 +1,4 @@
+import { workspaceStorage } from '../services/workspaceStorage';
 import React, { useEffect, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { useNavigate } from 'react-router-dom';
@@ -134,14 +135,14 @@ export default function Planner() {
 
   useEffect(() => {
     try {
-      const savedPlan = JSON.parse(localStorage.getItem('unipilot_study_plan') || 'null');
-      const projects = JSON.parse(localStorage.getItem('unipilot_gap_projects') || '[]');
+      const savedPlan = JSON.parse(workspaceStorage.getItem('unipilot_study_plan') || 'null');
+      const projects = JSON.parse(workspaceStorage.getItem('unipilot_gap_projects') || '[]');
       if (savedPlan) setStudyPlan([...savedPlan, ...projects.filter((project) => !savedPlan.some((item) => item.id === project.id))]);
       else if (projects.length) setStudyPlan((prev) => [...prev, ...projects.filter((project) => !prev.some((item) => item.id === project.id))]);
     } catch {}
     const syncProjects = () => {
       try {
-        const projects = JSON.parse(localStorage.getItem('unipilot_gap_projects') || '[]');
+        const projects = JSON.parse(workspaceStorage.getItem('unipilot_gap_projects') || '[]');
         setStudyPlan((prev) => [...prev, ...projects.filter((project) => !prev.some((item) => item.id === project.id))]);
       } catch {}
     };
@@ -150,18 +151,18 @@ export default function Planner() {
   }, []);
 
   useEffect(() => {
-    if (!panicMode) try { localStorage.setItem('unipilot_study_plan', JSON.stringify(studyPlan)); } catch {}
+    if (!panicMode) try { workspaceStorage.setItem('unipilot_study_plan', JSON.stringify(studyPlan)); } catch {}
   }, [studyPlan, panicMode]);
 
   const activatePanicMode = () => {
     let docs = [];
     let savedCards = null;
     try {
-      docs = JSON.parse(localStorage.getItem('unipilot_notes_docs') || '[]');
-      savedCards = JSON.parse(localStorage.getItem('unipilot_notes_flashcards') || 'null');
+      docs = JSON.parse(workspaceStorage.getItem('unipilot_notes_docs') || '[]');
+      savedCards = JSON.parse(workspaceStorage.getItem('unipilot_notes_flashcards') || 'null');
     } catch {}
     const subject = examSubject.trim() || docs[0]?.subject || '';
-    try { localStorage.setItem('unipilot_pre_panic_plan', JSON.stringify(studyPlan)); } catch {}
+    try { workspaceStorage.setItem('unipilot_pre_panic_plan', JSON.stringify(studyPlan)); } catch {}
     setExamSubject(subject);
     const matchingDocs = docs.filter((doc) => doc.syllabusText && (!subject || `${doc.subject} ${doc.title}`.toLowerCase().includes(subject.toLowerCase())));
     const cardsMatch = Array.isArray(savedCards) || (savedCards?.cards?.length && (!subject || `${savedCards.subject} ${savedCards.docTitle}`.toLowerCase().includes(subject.toLowerCase())));
@@ -197,7 +198,7 @@ export default function Planner() {
   const exitPanicMode = () => {
     setPanicMode(false);
     try {
-      const saved = JSON.parse(localStorage.getItem('unipilot_pre_panic_plan') || 'null');
+      const saved = JSON.parse(workspaceStorage.getItem('unipilot_pre_panic_plan') || 'null');
       if (saved) setStudyPlan(saved);
     } catch {}
     setPanicMessage('Panic Mode ended. Restored your saved planner.');

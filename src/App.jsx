@@ -25,9 +25,34 @@ import HealthMonitor from './pages/HealthMonitor';
 import { LearningModeProvider } from './context/LearningModeContext';
 
 function ProtectedRoute({ children }) {
-  const { isAuthenticated } = useApp();
+  const { isAuthenticated, isLoading } = useApp();
+  if (isLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-darkBg text-slate-700">
+        <p className="text-sm font-semibold">Checking session...</p>
+      </div>
+    );
+  }
   if (!isAuthenticated) {
     return <Navigate to="/auth" replace />;
+  }
+  return children;
+}
+
+function AdminRoute({ children }) {
+  const { isAuthenticated, isAdmin, isLoading } = useApp();
+  if (isLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-darkBg text-slate-700">
+        <p className="text-sm font-semibold">Verifying admin access...</p>
+      </div>
+    );
+  }
+  if (!isAuthenticated) {
+    return <Navigate to="/auth" replace />;
+  }
+  if (!isAdmin) {
+    return <Navigate to="/dashboard" replace />;
   }
   return children;
 }
@@ -38,8 +63,9 @@ function AppRoutes() {
       {/* Public & Onboarding Routes */}
       <Route path="/" element={<MarketingLanding />} />
       <Route path="/auth" element={<LandingPage />} />
+      <Route path="/reset-password" element={<LandingPage />} />
       <Route path="/onboarding" element={<Onboarding />} />
-      <Route path="/admin" element={<AdminPanel />} />
+      <Route path="/admin" element={<AdminRoute><AdminPanel /></AdminRoute>} />
 
       {/* Authenticated Workspace with MainLayout */}
       <Route element={<ProtectedRoute><MainLayout /></ProtectedRoute>}>
