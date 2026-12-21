@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Unipilot — Real-Time Facial Emotion Recognition</title>
+  <meta name="description"
+    content="Real-time facial emotion recognition (FER), micro-expression analysis, and live emotional stability metrics.">
+
+  <!-- CSS Stylesheets -->
+  <link rel="stylesheet" href="/api/health-monitor/api/health-monitor/static/css/style.css">
+
+  <style>
+
+  </style>
+<script>
+  const requestedTheme = new URLSearchParams(location.search).get('theme');
+  if (requestedTheme === 'dark' || requestedTheme === 'light') localStorage.setItem('aura_theme', requestedTheme);
+</script>
+<link rel="stylesheet" href="/api/health-monitor/static/css/unipilot-theme.css">
+</head>
+
+<body>
+
+  <!-- Crisis & Safety Alert Banner (Triggered dynamically by high distress/crisis signals) -->
+  <div id="crisis-safety-alert" class="hidden"
+    style="background: var(--status-danger-bg); color: var(--status-danger); padding: 0.65rem 1.5rem; text-align: center; font-weight: 600; font-size: 0.85rem; border-bottom: 1px solid var(--status-danger-border);">
+    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" style="vertical-align: middle; margin-right: 0.4rem;">
+      <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+      <line x1="12" y1="9" x2="12" y2="13" />
+      <line x1="12" y1="17" x2="12.01" y2="17" />
+    </svg>
+    Elevated Distress Signal Detected. If you or someone you know is in crisis, please reach out to Campus Crisis
+    Lifeline or 988 Crisis Support.
+  </div>
+
+  <!-- Sticky Navigation Header -->
+  <nav class="header">
+    <div class="header-container">
+      <a href="#" class="brand-wrapper">
+        <div class="brand-icon">U</div>
+        <div class="brand-text">
+          <h1>Health Monitor</h1>
+          <p>Classroom Attention & Student Wellness</p>
+        </div>
+      </a>
+
+      <!-- Navigation Tabs -->
+      <div class="nav-tabs">
+        <button type="button" class="nav-tab-btn active" data-tab="classroom">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
+            <line x1="8" y1="21" x2="16" y2="21" />
+            <line x1="12" y1="17" x2="12" y2="21" />
+          </svg>
+          <span>Classroom Study Monitor</span>
+        </button>
+
+        <button type="button" class="nav-tab-btn" data-tab="fer">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+            <circle cx="12" cy="13" r="4" />
+          </svg>
+          <span>Face Emotion (FER)</span>
+        </button>
+      </div>
+
+      <!-- Action Tools & Theme Toggle -->
+      <div class="header-actions">
+        <button type="button" id="btn-theme-toggle" class="btn-theme-toggle"
+          onclick="window.appController.toggleTheme()">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+          <span>Dark Mode</span>
+        </button>
+
+        <button type="button" class="btn-sample-data" id="btn-load-sample-profile"
+          title="Load synthetic student data for testing">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+          </svg>
+          <span>Test Preset</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main Content Container -->
+  <main class="main-wrapper">
+
+    <!-- =========================================================================
+         TAB 1: Classroom Study Monitor & Phone Distraction Detection
+         ========================================================================= -->
+    <section id="tab-classroom" class="tab-content-panel active">
+      <div class="section-header">
+        <div class="section-header-top">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
+            <line x1="8" y1="21" x2="16" y2="21" />
+            <line x1="12" y1="17" x2="12" y2="21" />
+          </svg>
+          <h2>Classroom Study Monitor & Phone Detection</h2>
+        </div>
+        <p>Uses your laptop camera to monitor study engagement in real-time, gently detecting when a student is using a
+          mobile phone instead of focusing on class or study material.</p>
+      </div>
+
+      <!-- Human-Centered Active Status Banner -->
+      <div id="classroom-status-banner" class="classroom-status-card status-focused">
+        <div class="status-card-left">
+          <div id="classroom-status-badge" class="status-pill active">
+            <span class="badge-icon">✓</span> Attentive & Studying
+          </div>
+          <p id="classroom-status-desc" class="status-explanation">
+            Student is actively engaged and focused on study material.
+          </p>
+        </div>
+        <div class="status-card-right">
+          <div class="session-clock-box">
+            <span class="clock-label">Active Session</span>
+            <span id="classroom-timer-val" class="clock-digits">00:00</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Layout Grid -->
+      <div class="classroom-grid">
+        <!-- Left: Laptop Camera Viewport & Controls -->
+        <div class="card classroom-camera-card">
+          <div class="card-title-bar">
+            <h3>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <polygon points="23 7 16 12 23 17 23 7" />
+                <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
+              </svg>
+              Laptop Camera Stream
+            </h3>
+            <span id="classroom-camera-pill" class="status-pill standby">Camera Ready</span>
+          </div>
+
+          <div class="classroom-viewport-wrapper">
+            <video id="classroom-video" autoplay playsinline muted></video>
+            <canvas id="classroom-canvas"></canvas>
+
+            <!-- Human Friendly Overlay Badge -->
+            <div id="classroom-overlay-badge" class="camera-overlay-badge badge-focused">
+              ✓ Attentive
+            </div>
+          </div>
+
+          <!-- Camera Controls Bar -->
+          <div class="classroom-controls-bar">
+            <button type="button" id="btn-classroom-start" class="btn-primary">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <polygon points="5 3 19 12 5 21 5 3" />
+              </svg>
+              <span>Start Monitoring</span>
+            </button>
+
+            <button type="button" id="btn-classroom-pause" class="btn-secondary-action hidden">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <rect x="6" y="4" width="4" height="16" />
+                <rect x="14" y="4" width="4" height="16" />
+              </svg>
+              <span>Pause Monitoring</span>
+            </button>
+
+            <button type="button" id="btn-classroom-reset" class="btn-ghost">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                <path d="M3 3v5h5" />
+              </svg>
+              <span>Reset Session</span>
+            </button>
+
+            <button type="button" id="btn-classroom-audio" class="btn-audio-toggle"
+              title="Toggle audio chime alert for phone usage">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07" />
+              </svg>
+              <span>Chime Alert: On</span>
+            </button>
+          </div>
+
+          <!-- Quick Test & Demonstration Bar -->
+          <div class="classroom-sim-card">
+            <div class="sim-header">
+              <span>Quick Test Scenarios:</span>
+              <small>Simulate student activities instantly without props</small>
+            </div>
+            <div class="sim-buttons-row">
+              <button type="button" class="btn-sim-pill sim-danger" data-sim-scenario="phone">
+                <span>📱 Using Phone</span>
+              </button>
+              <button type="button" class="btn-sim-pill sim-success" data-sim-scenario="focused">
+                <span>📖 Focused Studying</span>
+              </button>
+              <button type="button" class="btn-sim-pill sim-warning" data-sim-scenario="looking_away">
+                <span>👁️ Looking Away</span>
+              </button>
+              <button type="button" class="btn-sim-pill sim-standby" data-sim-scenario="absent">
+                <span>👤 Left Desk</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Metrics & Real-Time Event Log -->
+        <div class="classroom-side-col">
+          <!-- 4 Metrics Summary Grid -->
+          <div class="classroom-metrics-grid">
+            <div class="classroom-metric-card">
+              <span class="metric-label">Attention Score</span>
+              <div class="metric-val-row">
+                <strong id="classroom-focus-score" class="metric-value">100%</strong>
+              </div>
+              <div class="progress-track" style="height: 6px; margin-top: 0.4rem;">
+                <div id="classroom-score-bar" class="progress-fill happy" style="width: 100%;"></div>
+              </div>
+              <span class="metric-footnote">Percent of active time focused</span>
+            </div>
+
+            <div class="classroom-metric-card">
+              <span class="metric-label">Focused Time</span>
+              <div class="metric-val-row">
+                <strong id="classroom-time-focused" class="metric-value">00:00</strong>
+              </div>
+              <span class="metric-footnote">Engaged with study material</span>
+            </div>
+
+            <div class="classroom-metric-card">
+              <span class="metric-label">Phone Distraction</span>
+              <div class="metric-val-row">
+                <strong id="classroom-time-phone" class="metric-value"
+                  style="color: var(--status-danger);">00:00</strong>
+              </div>
+              <span class="metric-footnote">Time mobile phone was held/used</span>
+            </div>
+
+            <div class="classroom-metric-card">
+              <span class="metric-label">Phone Interventions</span>
+              <div class="metric-val-row">
+                <strong id="classroom-phone-alerts-count" class="metric-value">0 alerts</strong>
+              </div>
+              <span class="metric-footnote">Number of phone distraction events</span>
+            </div>
+          </div>
+
+          <!-- Activity Distribution Breakdown -->
+          <div class="card classroom-breakdown-card">
+            <div class="card-title-bar">
+              <h3>Activity Breakdown</h3>
+            </div>
+
+            <div class="classroom-breakdown-list">
+              <div class="breakdown-item">
+                <div class="breakdown-label-row">
+                  <span>Focused on Material</span>
+                  <strong id="pct-classroom-focused">100%</strong>
+                </div>
+                <div class="progress-track">
+                  <div id="bar-classroom-focused" class="progress-fill happy" style="width: 100%;"></div>
+                </div>
+              </div>
+
+              <div class="breakdown-item">
+                <div class="breakdown-label-row">
+                  <span>Phone Usage Distraction</span>
+                  <strong id="pct-classroom-phone">0%</strong>
+                </div>
+                <div class="progress-track">
+                  <div id="bar-classroom-phone" class="progress-fill angry" style="width: 0%;"></div>
+                </div>
+              </div>
+
+              <div class="breakdown-item">
+                <div class="breakdown-label-row">
+                  <span>Looking Away / Unfocused</span>
+                  <strong id="pct-classroom-away">0%</strong>
+                </div>
+                <div class="progress-track">
+                  <div id="bar-classroom-away" class="progress-fill fearful" style="width: 0%;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Activity Timeline Event Log -->
+          <div class="card classroom-timeline-card">
+            <div class="card-title-bar">
+              <h3>
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                  <circle cx="12" cy="12" r="10" />
+                  <polyline points="12 6 12 12 16 14" />
+                </svg>
+                Session Activity Log
+              </h3>
+              <button type="button" id="btn-clear-timeline" class="btn-secondary-action"
+                style="padding: 0.25rem 0.6rem; font-size: 0.725rem;">
+                Clear Log
+              </button>
+            </div>
+
+            <div id="classroom-timeline-list" class="classroom-timeline-scroll">
+              <div class="timeline-empty-state">
+                <span>No activity logged yet. Click <strong>Start Monitoring</strong> or test a scenario.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================================
+         TAB 2: Facial Emotion Recognition (FER) HUD
+         ========================================================================= -->
+    <section id="tab-fer" class="tab-content-panel">
+      <div class="section-header">
+        <div class="section-header-top">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+            <circle cx="12" cy="13" r="4" />
+          </svg>
+          <h2>Real-Time Facial Emotion Recognition (FER)</h2>
+        </div>
+        <p>Analyzes real-time facial micro-expressions (Happy, Sad, Neutral, Anxiety/Fear, Angry, Surprised) to compute
+          live emotional valence and stability metrics.</p>
+      </div>
+
+      <div class="fer-grid">
+        <!-- Left: Webcam Viewport -->
+        <div class="card">
+          <div class="card-title-bar">
+            <h3>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <polygon points="23 7 16 12 23 17 23 7" />
+                <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
+              </svg>
+              Live Video Feed
+            </h3>
+            <span id="fer-status-pill" class="status-pill standby">Camera Standby</span>
+          </div>
+
+          <div class="webcam-viewport-wrapper">
+            <video id="webcam-video" autoplay playsinline muted></video>
+            <canvas id="webcam-canvas"></canvas>
+
+            <!-- Video Overlay Telemetry -->
+            <div class="camera-overlay-hud">
+              <div class="hud-top-bar">
+                <div class="hud-badge">
+                  <span style="color: var(--primary);">●</span>
+                  <span id="fer-fps-display">0 FPS</span>
+                </div>
+                <div class="hud-badge">
+                  <span id="fer-samples-count">0 frames sampled</span>
+                </div>
+              </div>
+
+              <div class="hud-bottom-bar">
+                <div class="hud-emotion-main">
+                  <span style="color: #94a3b8; font-weight: 400;">Primary Expression:</span>
+                  <span id="fer-dominant-label" style="color: #60a5fa; font-weight: 700;">Standby</span>
+                </div>
+                <div class="hud-valence-gauge">
+                  <span>Emotional Valence:</span>
+                  <strong id="fer-valence-val" style="color: white;">0.00</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Valence Meter Slider -->
+          <div style="margin-top: 1rem; position: relative;">
+            <div
+              style="display: flex; justify-content: space-between; font-size: 0.725rem; color: var(--text-muted); margin-bottom: 0.25rem;">
+              <span>-1.0 (Distressed)</span>
+              <span>0.0 (Neutral)</span>
+              <span>+1.0 (Positive)</span>
+            </div>
+            <div class="progress-track" style="position: relative; height: 8px;">
+              <div id="valence-cursor"
+                style="position: absolute; top: -3px; left: 50%; width: 14px; height: 14px; background: var(--primary); border: 2px solid white; border-radius: 50%; transform: translateX(-50%); transition: left 0.3s cubic-bezier(0.16, 1, 0.3, 1);">
+              </div>
+            </div>
+          </div>
+
+          <div class="camera-controls-bar">
+            <button type="button" id="btn-start-camera" class="btn-primary" onclick="window.faceTracker.startCamera()">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <polygon points="5 3 19 12 5 21 5 3" />
+              </svg>
+              Start Camera & FER
+            </button>
+            <button type="button" id="btn-stop-camera" class="btn-danger hidden"
+              onclick="window.faceTracker.stopCamera()">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <rect x="6" y="6" width="12" height="12" />
+              </svg>
+              Stop Camera
+            </button>
+          </div>
+        </div>
+
+        <!-- Right: Real-time Emotion Breakdown Panel -->
+        <div class="card">
+          <div class="card-title-bar">
+            <h3>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <line x1="18" y1="20" x2="18" y2="10" />
+                <line x1="12" y1="20" x2="12" y2="4" />
+                <line x1="6" y1="20" x2="6" y2="14" />
+              </svg>
+              Micro-Expression Distribution
+            </h3>
+          </div>
+
+          <div class="emotion-bars-container">
+            <div class="emotion-bar-row">
+              <div class="emotion-label-group">
+                <span>Neutral</span>
+                <span class="emotion-val" id="pct-neutral">0%</span>
+              </div>
+              <div class="progress-track">
+                <div id="bar-neutral" class="progress-fill neutral" style="width: 0%;"></div>
+              </div>
+            </div>
+            <div class="emotion-bar-row">
+              <div class="emotion-label-group">
+                <span>Happy / Content</span>
+                <span class="emotion-val" id="pct-happy">0%</span>
+              </div>
+              <div class="progress-track">
+                <div id="bar-happy" class="progress-fill happy" style="width: 0%;"></div>
+              </div>
+            </div>
+            <div class="emotion-bar-row">
+              <div class="emotion-label-group">
+                <span>Sad / Down</span>
+                <span class="emotion-val" id="pct-sad">0%</span>
+              </div>
+              <div class="progress-track">
+                <div id="bar-sad" class="progress-fill sad" style="width: 0%;"></div>
+              </div>
+            </div>
+            <div class="emotion-bar-row">
+              <div class="emotion-label-group">
+                <span>Anxiety / Fear</span>
+                <span class="emotion-val" id="pct-fearful">0%</span>
+              </div>
+              <div class="progress-track">
+                <div id="bar-fearful" class="progress-fill fearful" style="width: 0%;"></div>
+              </div>
+            </div>
+            <div class="emotion-bar-row">
+              <div class="emotion-label-group">
+                <span>Frustration / Anger</span>
+                <span class="emotion-val" id="pct-angry">0%</span>
+              </div>
+              <div class="progress-track">
+                <div id="bar-angry" class="progress-fill angry" style="width: 0%;"></div>
+              </div>
+            </div>
+            <div class="emotion-bar-row">
+              <div class="emotion-label-group">
+                <span>Surprised</span>
+                <span class="emotion-val" id="pct-surprised">0%</span>
+              </div>
+              <div class="progress-track">
+                <div id="bar-surprised" class="progress-fill surprised" style="width: 0%;"></div>
+              </div>
+            </div>
+            <div class="emotion-bar-row">
+              <div class="emotion-label-group">
+                <span>Disgusted</span>
+                <span class="emotion-val" id="pct-disgusted">0%</span>
+              </div>
+              <div class="progress-track">
+                <div id="bar-disgusted" class="progress-fill disgusted" style="width: 0%;"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="telemetry-stats-grid">
+            <div class="stat-tile">
+              <label>Stability Metric</label>
+              <div class="stat-val" id="fer-stat-stability">Optimal</div>
+            </div>
+            <div class="stat-tile">
+              <label>Dominant Signal</label>
+              <div class="stat-val" id="fer-stat-dominant">Neutral</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Notification Toast Container -->
+  <div id="toast-container"></div>
+
+  <!-- Computer Vision & Machine Learning Libraries -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.17.0/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+  <script src="/api/health-monitor/api/health-monitor/static/js/vendor/face-api.min.js"></script>
+  <script src="/api/health-monitor/api/health-monitor/static/js/face_tracker.js"></script>
+  <script src="/api/health-monitor/api/health-monitor/static/js/classroom_monitor.js"></script>
+  <script src="/api/health-monitor/api/health-monitor/static/js/app.js"></script>
+</body>
+
+</html>

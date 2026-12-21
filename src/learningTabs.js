@@ -1,7 +1,6 @@
-import { BookOpen, ClipboardCheck, FileText, GitBranch, GraduationCap, Layers, MessageSquare, Pencil, Target } from 'lucide-react';
+import { BookOpen, ClipboardCheck, FileText, GitBranch, Layers, MessageSquare, Pencil, Target } from 'lucide-react';
 
 export const learningTabs = [
-  ['hub', 'Command Hub', GraduationCap],
   ['loop', 'ProofLoop', Target],
   ['library', 'Document Library', FileText],
   ['space', 'Learning Space', BookOpen],

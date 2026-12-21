@@ -124,7 +124,7 @@ function NavLinkItem({ item }) {
   const Icon = item.icon;
   const location = useLocation();
   const active = item.tab
-    ? location.pathname === '/learn' && (new URLSearchParams(location.search).get('tab') || 'hub') === item.tab
+    ? location.pathname === '/learn' && (new URLSearchParams(location.search).get('tab') || 'loop') === item.tab
     : location.pathname === item.to;
   return (
     <Link

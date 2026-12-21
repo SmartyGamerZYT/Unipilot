@@ -1,6 +1,8 @@
 ﻿from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.wsgi import WSGIMiddleware
+from backend.face_monitor.app import app as face_monitor_app
 from sqlalchemy import text, inspect
 from backend.app.core.config import settings
 from backend.app.core.database import engine, Base
@@ -59,6 +61,7 @@ app.include_router(copilot.router, prefix=settings.API_V1_STR)
 app.include_router(resume.router, prefix=settings.API_V1_STR)
 app.include_router(planner.router, prefix=settings.API_V1_STR)
 app.include_router(admin.router, prefix=settings.API_V1_STR)
+app.mount("/api/health-monitor", WSGIMiddleware(face_monitor_app), name="health-monitor")
 
 @app.get("/")
 async def root():

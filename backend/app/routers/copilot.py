@@ -43,13 +43,16 @@ async def learning_videos(topic: str, current_user: User = Depends(get_current_u
     try:
         async with httpx.AsyncClient(timeout=12) as client:
             response = await client.get("https://www.googleapis.com/youtube/v3/search", params={
-                "part": "snippet", "type": "video", "maxResults": 4,
+                "part": "snippet", "type": "video", "maxResults": 6, "videoEmbeddable": "true",
                 "q": f"{topic[:200]} educational tutorial", "key": settings.YOUTUBE_API_KEY,
             })
+        if response.status_code == 403:
+            raise HTTPException(status_code=503, detail="Google denied the YouTube search request. Check that YouTube Data API v3 is enabled and has available quota for this project.")
         if response.status_code != 200:
-            raise HTTPException(status_code=503, detail="Video search is currently unavailable.")
-        return {"videos": [{"id": item["id"]["videoId"], "title": item["snippet"]["title"],
-            "channel": item["snippet"]["channelTitle"]} for item in response.json().get("items", [])
+            raise HTTPException(status_code=503, detail="YouTube search is currently unavailable.")
+        from html import unescape
+        return {"videos": [{"id": item["id"]["videoId"], "title": unescape(item["snippet"]["title"]),
+            "channel": unescape(item["snippet"]["channelTitle"])} for item in response.json().get("items", [])
             if item.get("id", {}).get("videoId") and item.get("snippet")]}
     except httpx.HTTPError as exc:
         raise HTTPException(status_code=503, detail="Video search is currently unavailable.") from exc

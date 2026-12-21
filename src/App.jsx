@@ -22,6 +22,7 @@ import ProfileSettings from './pages/ProfileSettings';
 import AdminPanel from './pages/AdminPanel';
 import LearningWorkspace from './pages/LearningWorkspace';
 import HealthMonitor from './pages/HealthMonitor';
+import { LearningModeProvider } from './context/LearningModeContext';
 
 function ProtectedRoute({ children }) {
   const { isAuthenticated } = useApp();
@@ -68,11 +69,13 @@ function AppRoutes() {
 export default function App() {
   return (
     <ThemeProvider>
+      <LearningModeProvider>
       <AppProvider>
         <BrowserRouter>
           <AppRoutes />
         </BrowserRouter>
       </AppProvider>
+      </LearningModeProvider>
     </ThemeProvider>
   );
 }

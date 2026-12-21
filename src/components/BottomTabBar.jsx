@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { NavLink } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import { 
   LayoutDashboard, 
   MessageSquareCode, 
@@ -17,9 +17,11 @@ import {
   GraduationCap
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { learningTabs } from '../learningTabs';
 
 export default function BottomTabBar() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const location = useLocation();
   const { setQuickAddOpen, hasNewActivityForResume } = useApp();
 
   const primaryTabs = [
@@ -32,7 +34,7 @@ export default function BottomTabBar() {
   const drawerTabs = [
     { to: '/notes', label: 'Notes & Doubts', icon: BookOpenCheck },
     { to: '/planner', label: 'Smart Planner', icon: CalendarRange },
-    { to: '/learn', label: 'LearnRevision', icon: GraduationCap },
+    ...learningTabs.map(([id, label, icon]) => ({ to: `/learn?tab=${id}`, label, icon })),
     { to: '/resume', label: 'Resume Builder', icon: FileText, alert: hasNewActivityForResume },
     { to: '/portfolio', label: 'Portfolio Generator', icon: Globe2, alert: hasNewActivityForResume },
     { to: '/reminders', label: 'Reminders & Alerts', icon: Bell },
@@ -64,14 +66,17 @@ export default function BottomTabBar() {
             <div className="grid grid-cols-2 gap-2.5 pt-4">
               {drawerTabs.map((tab) => {
                 const Icon = tab.icon;
+                const [path, search] = tab.to.split('?');
+                const active = location.pathname === path && (!search || new URLSearchParams(location.search).get('tab') === new URLSearchParams(search).get('tab'));
                 return (
-                  <NavLink
+                  <Link
                     key={tab.to}
                     to={tab.to}
                     onClick={() => setMenuOpen(false)}
-                    className={({ isActive }) => `
+                    aria-current={active ? 'page' : undefined}
+                    className={`
                       flex items-center gap-3 p-3 rounded-xl border text-xs font-medium transition-all
-                      ${isActive 
+                      ${active
                         ? 'bg-indigo-50 border-indigo-200 text-indigo-700 font-semibold' 
                         : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
                       }
@@ -82,7 +87,7 @@ export default function BottomTabBar() {
                     {tab.alert && (
                       <span className="w-2 h-2 rounded-full bg-amber-500 ml-auto animate-pulse"></span>
                     )}
-                  </NavLink>
+                  </Link>
                 );
               })}
             </div>

@@ -11,9 +11,11 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import ThemeToggle from './ThemeToggle';
+import { useLearningMode } from '../context/LearningModeContext';
 
 export default function TopBar() {
   const navigate = useNavigate();
+  const { mode, setMode } = useLearningMode();
   const { 
     user, 
     notifications, 
@@ -27,9 +29,9 @@ export default function TopBar() {
   const unreadCount = notifications.filter(n => !n.read).length;
 
   return (
-    <header className="app-topbar sticky top-0 z-30 h-16 bg-white border-b border-slate-200 px-4 lg:px-8 flex items-center justify-between gap-4">
+    <header className="app-topbar sticky top-0 z-30 h-16 bg-white border-b border-slate-200 px-3 lg:px-8 flex items-center justify-between gap-2">
       {/* Search / Copilot Input trigger */}
-      <div className="flex items-center gap-3 flex-1 max-w-md">
+      <div className="hidden md:flex items-center gap-3 flex-1 max-w-md">
         <div 
           onClick={() => navigate('/chat')}
           className="global-search w-full flex items-center gap-2.5 px-3.5 py-2 rounded-none bg-slate-800 border border-slate-700 text-xs text-slate-400 cursor-pointer transition-all group"
@@ -43,7 +45,7 @@ export default function TopBar() {
       </div>
 
       {/* Right Controls */}
-      <div className="flex items-center gap-3">
+      <div className="ml-auto flex items-center gap-2 sm:gap-3">
         {/* Living Sync Badge (Cross-Cutting Feature #15) */}
         {hasNewActivityForResume ? (
           <button
@@ -51,7 +53,7 @@ export default function TopBar() {
               regenerateResume();
               navigate('/resume');
             }}
-            className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold hover:bg-amber-100 transition-all animate-pulse"
+            className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold hover:bg-amber-100 transition-all animate-pulse"
             title="New Activity Feed entries are ready to incorporate"
           >
             <RefreshCw className="w-3.5 h-3.5 animate-spin text-amber-600" />
@@ -59,6 +61,14 @@ export default function TopBar() {
             <span>Regenerate</span>
           </button>
         ) : null}
+
+        <div role="group" aria-label="Study mode" className="flex items-center rounded-xl border border-darkBorder p-0.5">
+          {['learning', 'revision'].map((value) => <button key={value} type="button" aria-pressed={mode === value}
+            onClick={() => setMode(value)}
+            className={`rounded-lg px-2 py-1.5 text-xs font-semibold transition sm:px-3 ${mode === value ? 'bg-ink text-white' : 'text-black hover:bg-lime-100'}`}>
+            {value === 'learning' ? 'Learning' : 'Revision'}
+          </button>)}
+        </div>
 
         {/* Notifications Popover */}
         <div className="relative">
@@ -107,6 +117,7 @@ export default function TopBar() {
         {/* Quick Add Button */}
         <button
           onClick={() => setQuickAddOpen(true)}
+          aria-label="Quick add"
           className="quick-add flex items-center gap-1.5 px-3.5 py-2 rounded-none bg-rose-500 text-white font-semibold text-xs transition-all active:scale-95"
         >
           <Plus className="w-4 h-4 stroke-[2.5]" />
