@@ -1,16 +1,10 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { BookOpen, ClipboardCheck, FileText, GitBranch, GraduationCap, Layers, MessageSquare, Pencil, Target } from 'lucide-react';
 import { api } from '../services/api';
 import { useApp } from '../context/AppContext';
+import { learningTabs as tabs } from '../learningTabs';
 
-const tabs = [
-  ['hub', 'Command Hub', GraduationCap], ['loop', 'ProofLoop', Target],
-  ['library', 'Document Library', FileText], ['space', 'Learning Space', BookOpen], ['studio', 'Study Studio', Layers],
-  ['graph', 'Knowledge Graph', GitBranch], ['tutor', 'AI Tutor', MessageSquare],
-  ['diagram', 'Diagram Practice', Pencil], ['evidence', 'Learning Evidence', BookOpen],
-  ['exam', 'Exam Performance', ClipboardCheck],
-];
 const read = (key, fallback) => {
   try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
 };
@@ -209,7 +203,9 @@ export default function LearningWorkspace() {
     .map((doc) => ({ ...doc, ownerId: user.id })));
   const [librarySubject, setLibrarySubject] = useState('');
   const [librarySearch, setLibrarySearch] = useState('');
-  const [tab, setTab] = useState('hub');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedTab = searchParams.get('tab');
+  const tab = tabs.some(([id]) => id === requestedTab) ? requestedTab : 'hub';
   const [mode, setMode] = useState('learning');
   const [selected, setSelected] = useState('');
   const [answer, setAnswer] = useState('');
@@ -317,7 +313,12 @@ export default function LearningWorkspace() {
     update({ ...saved, attempts: [record, ...attempts] });
     setResult(value);
   };
-  const changeTab = (next) => { setTab(next); setResult(null); setAnswer(''); setError(''); setMessage(''); };
+  const changeTab = (next) => {
+    const params = new URLSearchParams(searchParams);
+    params.set('tab', next);
+    setSearchParams(params);
+    setResult(null); setAnswer(''); setError(''); setMessage('');
+  };
   const selectTopic = (id) => { setSelected(id); setResult(null); setShowModel(false); setAnswer(''); setStep(0); setAction('step'); setCardIndex(0); setQuizIndex(0); setQuizChoice(null); setQuizHits(0); setQuizMisses([]); setConversation([]); };
   const topicLayers = layers[topic?.id];
   const sections = topicLayers ? layerNames.map(([key]) => topicLayers[key]) : (topic?.text || '').split(/\n+|(?<=[.!?])\s+/).map((line) => line.trim()).filter((line) => line.length > 18).slice(0, 8);

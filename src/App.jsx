@@ -21,6 +21,7 @@ import Reminders from './pages/Reminders';
 import ProfileSettings from './pages/ProfileSettings';
 import AdminPanel from './pages/AdminPanel';
 import LearningWorkspace from './pages/LearningWorkspace';
+import HealthMonitor from './pages/HealthMonitor';
 
 function ProtectedRoute({ children }) {
   const { isAuthenticated } = useApp();
@@ -47,6 +48,7 @@ function AppRoutes() {
         <Route path="/attendance" element={<Attendance />} />
         <Route path="/planner" element={<Planner />} />
         <Route path="/learn" element={<LearningWorkspace />} />
+        <Route path="/health-monitor" element={<HealthMonitor />} />
         <Route path="/timetable" element={<Timetable />} />
         <Route path="/feed" element={<ActivityFeed />} />
         <Route path="/add-achievement" element={<AddAchievement />} />
