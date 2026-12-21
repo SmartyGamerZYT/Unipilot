@@ -62,6 +62,30 @@ button:focus-visible, a:focus-visible { outline: 2px solid #84cc16; outline-offs
   box-shadow: 0 8px 22px rgba(28, 25, 23, .12);
 }
 .profile-card:hover, .stat-tile:hover, .option-btn:hover { transform: translateY(-2px); }
+/* Compact camera on the left, Activity Breakdown + metrics on the right */
+.classroom-grid {
+  grid-template-columns: minmax(280px, 360px) 1fr !important;
+  gap: 1.25rem;
+  align-items: start;
+}
+.classroom-viewport-wrapper {
+  max-height: 240px;
+  aspect-ratio: 4 / 3;
+}
+.classroom-metrics-grid {
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.classroom-controls-bar .btn-audio-toggle {
+  margin-left: 0;
+}
+@media (max-width: 960px) {
+  .classroom-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .profile-card:hover, .stat-tile:hover, .option-btn:hover { transform: none; }
 }

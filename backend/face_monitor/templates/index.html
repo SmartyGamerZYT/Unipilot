@@ -23,19 +23,6 @@
 
 <body>
 
-  <!-- Crisis & Safety Alert Banner (Triggered dynamically by high distress/crisis signals) -->
-  <div id="crisis-safety-alert" class="hidden"
-    style="background: var(--status-danger-bg); color: var(--status-danger); padding: 0.65rem 1.5rem; text-align: center; font-weight: 600; font-size: 0.85rem; border-bottom: 1px solid var(--status-danger-border);">
-    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-      stroke-width="2" style="vertical-align: middle; margin-right: 0.4rem;">
-      <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-      <line x1="12" y1="9" x2="12" y2="13" />
-      <line x1="12" y1="17" x2="12.01" y2="17" />
-    </svg>
-    Elevated Distress Signal Detected. If you or someone you know is in crisis, please reach out to Campus Crisis
-    Lifeline or 988 Crisis Support.
-  </div>
-
   <!-- Sticky Navigation Header -->
   <nav class="header">
     <div class="header-container">
@@ -185,75 +172,53 @@
               <span>Chime Alert: On</span>
             </button>
           </div>
-
-          <!-- Quick Test & Demonstration Bar -->
-          <div class="classroom-sim-card">
-            <div class="sim-header">
-              <span>Quick Test Scenarios:</span>
-              <small>Simulate student activities instantly without props</small>
-            </div>
-            <div class="sim-buttons-row">
-              <button type="button" class="btn-sim-pill sim-danger" data-sim-scenario="phone">
-                <span>📱 Using Phone</span>
-              </button>
-              <button type="button" class="btn-sim-pill sim-success" data-sim-scenario="focused">
-                <span>📖 Focused Studying</span>
-              </button>
-              <button type="button" class="btn-sim-pill sim-warning" data-sim-scenario="looking_away">
-                <span>👁️ Looking Away</span>
-              </button>
-              <button type="button" class="btn-sim-pill sim-standby" data-sim-scenario="absent">
-                <span>👤 Left Desk</span>
-              </button>
-            </div>
-          </div>
         </div>
 
-        <!-- Right: Metrics & Real-Time Event Log -->
+        <!-- Right: Activity Breakdown & Metrics -->
         <div class="classroom-side-col">
-          <!-- 4 Metrics Summary Grid -->
-          <div class="classroom-metrics-grid">
-            <div class="classroom-metric-card">
-              <span class="metric-label">Attention Score</span>
-              <div class="metric-val-row">
-                <strong id="classroom-focus-score" class="metric-value">100%</strong>
-              </div>
-              <div class="progress-track" style="height: 6px; margin-top: 0.4rem;">
-                <div id="classroom-score-bar" class="progress-fill happy" style="width: 100%;"></div>
-              </div>
-              <span class="metric-footnote">Percent of active time focused</span>
-            </div>
-
-            <div class="classroom-metric-card">
-              <span class="metric-label">Focused Time</span>
-              <div class="metric-val-row">
-                <strong id="classroom-time-focused" class="metric-value">00:00</strong>
-              </div>
-              <span class="metric-footnote">Engaged with study material</span>
-            </div>
-
-            <div class="classroom-metric-card">
-              <span class="metric-label">Phone Distraction</span>
-              <div class="metric-val-row">
-                <strong id="classroom-time-phone" class="metric-value"
-                  style="color: var(--status-danger);">00:00</strong>
-              </div>
-              <span class="metric-footnote">Time mobile phone was held/used</span>
-            </div>
-
-            <div class="classroom-metric-card">
-              <span class="metric-label">Phone Interventions</span>
-              <div class="metric-val-row">
-                <strong id="classroom-phone-alerts-count" class="metric-value">0 alerts</strong>
-              </div>
-              <span class="metric-footnote">Number of phone distraction events</span>
-            </div>
-          </div>
-
           <!-- Activity Distribution Breakdown -->
           <div class="card classroom-breakdown-card">
             <div class="card-title-bar">
               <h3>Activity Breakdown</h3>
+            </div>
+
+            <!-- 4 Metrics Summary Grid -->
+            <div class="classroom-metrics-grid">
+              <div class="classroom-metric-card">
+                <span class="metric-label">Attention Score</span>
+                <div class="metric-val-row">
+                  <strong id="classroom-focus-score" class="metric-value">100%</strong>
+                </div>
+                <div class="progress-track" style="height: 6px; margin-top: 0.4rem;">
+                  <div id="classroom-score-bar" class="progress-fill happy" style="width: 100%;"></div>
+                </div>
+                <span class="metric-footnote">Percent of active time focused</span>
+              </div>
+
+              <div class="classroom-metric-card">
+                <span class="metric-label">Focused Time</span>
+                <div class="metric-val-row">
+                  <strong id="classroom-time-focused" class="metric-value">00:00</strong>
+                </div>
+                <span class="metric-footnote">Engaged with study material</span>
+              </div>
+
+              <div class="classroom-metric-card">
+                <span class="metric-label">Phone Distraction</span>
+                <div class="metric-val-row">
+                  <strong id="classroom-time-phone" class="metric-value"
+                    style="color: var(--status-danger);">00:00</strong>
+                </div>
+                <span class="metric-footnote">Time mobile phone was held/used</span>
+              </div>
+
+              <div class="classroom-metric-card">
+                <span class="metric-label">Phone Interventions</span>
+                <div class="metric-val-row">
+                  <strong id="classroom-phone-alerts-count" class="metric-value">0 alerts</strong>
+                </div>
+                <span class="metric-footnote">Number of phone distraction events</span>
+              </div>
             </div>
 
             <div class="classroom-breakdown-list">
@@ -307,7 +272,7 @@
 
             <div id="classroom-timeline-list" class="classroom-timeline-scroll">
               <div class="timeline-empty-state">
-                <span>No activity logged yet. Click <strong>Start Monitoring</strong> or test a scenario.</span>
+                <span>No activity logged yet. Click <strong>Start Monitoring</strong> to begin.</span>
               </div>
             </div>
           </div>
