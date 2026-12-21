@@ -38,24 +38,52 @@ router = APIRouter(prefix="/copilot", tags=["AI Copilot & Academic Solver"])
 
 @router.get("/learning/videos")
 async def learning_videos(topic: str, current_user: User = Depends(get_current_user)):
+    from urllib.parse import quote_plus
+    search_query = f"{topic[:200]} educational tutorial"
+    search_url = f"https://www.youtube.com/results?search_query={quote_plus(search_query)}"
     if not settings.YOUTUBE_API_KEY:
-        raise HTTPException(status_code=503, detail="Video search needs a YOUTUBE_API_KEY in the backend environment.")
+        return {
+            "videos": [],
+            "search_url": search_url,
+            "notice": "Embedded video search is not configured yet. Use the YouTube search link below.",
+        }
     try:
-        async with httpx.AsyncClient(timeout=12) as client:
+        async with httpx.AsyncClient(timeout=8) as client:
             response = await client.get("https://www.googleapis.com/youtube/v3/search", params={
                 "part": "snippet", "type": "video", "maxResults": 6, "videoEmbeddable": "true",
-                "q": f"{topic[:200]} educational tutorial", "key": settings.YOUTUBE_API_KEY,
+                "q": search_query, "key": settings.YOUTUBE_API_KEY,
             })
         if response.status_code == 403:
-            raise HTTPException(status_code=503, detail="Google denied the YouTube search request. Check that YouTube Data API v3 is enabled and has available quota for this project.")
+            return {
+                "videos": [],
+                "search_url": search_url,
+                "notice": "YouTube API access is denied for this key. Enable YouTube Data API v3 in Google Cloud Console, or open the search results directly on YouTube below.",
+            }
         if response.status_code != 200:
-            raise HTTPException(status_code=503, detail="YouTube search is currently unavailable.")
+            return {
+                "videos": [],
+                "search_url": search_url,
+                "notice": "Embedded video results are temporarily unavailable. Use the YouTube search link below.",
+            }
         from html import unescape
-        return {"videos": [{"id": item["id"]["videoId"], "title": unescape(item["snippet"]["title"]),
-            "channel": unescape(item["snippet"]["channelTitle"])} for item in response.json().get("items", [])
-            if item.get("id", {}).get("videoId") and item.get("snippet")]}
-    except httpx.HTTPError as exc:
-        raise HTTPException(status_code=503, detail="Video search is currently unavailable.") from exc
+        return {
+            "videos": [
+                {
+                    "id": item["id"]["videoId"],
+                    "title": unescape(item["snippet"]["title"]),
+                    "channel": unescape(item["snippet"]["channelTitle"]),
+                }
+                for item in response.json().get("items", [])
+                if item.get("id", {}).get("videoId") and item.get("snippet")
+            ],
+            "search_url": search_url,
+        }
+    except httpx.HTTPError:
+        return {
+            "videos": [],
+            "search_url": search_url,
+            "notice": "Embedded video results are temporarily unavailable. Use the YouTube search link below.",
+        }
 
 class LearningWorkspacePayload(BaseModel):
     data: dict

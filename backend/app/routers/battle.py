@@ -1,3 +1,4 @@
+import asyncio
 import json
 import random
 import string
@@ -127,15 +128,18 @@ async def create_battle_room(
 
     questions: List[Dict] = []
     try:
-        ai_qs = await generate_quiz(
-            f"{topic} ({difficulty} difficulty)",
-            subject,
-            count=15,
-            content=content,
+        ai_qs = await asyncio.wait_for(
+            generate_quiz(
+                f"{topic} ({difficulty} difficulty)",
+                subject,
+                count=15,
+                content=content[:4000],
+            ),
+            timeout=10.0,
         )
         if isinstance(ai_qs, list) and ai_qs:
             questions = ai_qs
-    except Exception:
+    except (asyncio.TimeoutError, Exception):
         questions = []
 
     if len(questions) < 15:

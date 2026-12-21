@@ -19,7 +19,14 @@ export function TopicVideos({ topic, topics }) {
     api.getLearningVideos(query).then((response) => {
       if (!active) return;
       const results = Array.isArray(response.videos) ? response.videos : [];
-      setVideos(results); setSelected(results[0]?.id || ''); setState(results.length ? 'ready' : 'empty');
+      setVideos(results);
+      setSelected(results[0]?.id || '');
+      if (results.length) {
+        setState('ready');
+      } else {
+        setError(response.notice || '');
+        setState('empty');
+      }
     }).catch((err) => { if (active) { setState('unavailable'); setError(err.message || 'Video search is unavailable.'); } });
     return () => { active = false; };
   }, [query, retry]);
@@ -38,7 +45,7 @@ export function TopicVideos({ topic, topics }) {
       <strong className="block">{video.title}</strong><span className="text-xs text-slate-600">{video.channel}</span>
     </button>)}
     {['empty', 'unavailable'].includes(state) && <div className="space-y-2 text-sm text-slate-600">
-      <p>{state === 'empty' ? 'No matching videos were returned.' : error || 'Video results are unavailable.'}</p>
+      <p>{error || 'No matching videos were returned.'}</p>
       <button className={control} onClick={() => setRetry((n) => n + 1)}><RefreshCw size={14} className="mr-1 inline" /> Retry</button>
     </div>}
     <a className="inline-flex items-center gap-1 text-sm font-semibold underline" href={`https://www.youtube.com/results?search_query=${encodeURIComponent(query + ' educational tutorial')}`} target="_blank" rel="noreferrer">Search YouTube for {query} <ExternalLink size={14} /></a>
