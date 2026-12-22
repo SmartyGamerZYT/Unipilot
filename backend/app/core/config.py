@@ -23,7 +23,8 @@ class Settings(BaseSettings):
 
     # OpenRouter AI (free models) - reads from .env
     GEMINI_API_KEY: str = ""
-    GEMINI_MODEL: str = "gemini-2.5-flash"
+    GEMINI_MODEL: str = "gemini-3.5-flash-lite"
+    GROQ_API_KEY: str = ""
     OPENROUTER_API_KEY: str = ""
     YOUTUBE_API_KEY: str = ""
     BRABBLE_API_KEY: str = ""

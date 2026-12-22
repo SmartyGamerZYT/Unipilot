@@ -3,10 +3,12 @@
 import json
 import logging
 import random
+import re
 import time
 from functools import lru_cache
 from typing import Any, List, Optional, Tuple, Type, TypeVar
 
+import httpx
 from google import genai
 from google.genai import errors as genai_errors
 from google.genai import types
@@ -20,9 +22,10 @@ T = TypeVar("T", bound=BaseModel)
 
 BACKOFF_SCHEDULE_SECONDS = [1.5, 3.0, 6.0, 12.0]
 DEFAULT_FALLBACK_MODELS: List[str] = [
-    "gemini-2.5-flash",
+    "gemini-3.5-flash-lite",
+    "gemini-3.5-flash",
+    "gemini-3.8-flash",
     "gemini-2.5-flash-lite",
-    "gemini-2.0-flash",
 ]
 
 
@@ -126,6 +129,120 @@ def _generate_with_retry(
     raise RuntimeError("All candidate Gemini models failed.")
 
 
+def _groq_chat(
+    prompt: str,
+    system_instruction: Optional[str] = None,
+    temperature: float = 0.2,
+    json_schema_hint: Optional[str] = None,
+) -> Tuple[str, str]:
+    api_key = settings.GROQ_API_KEY
+    if not api_key:
+        raise RuntimeError("GROQ_API_KEY is not configured.")
+
+    messages = []
+    sys_parts = [p for p in (system_instruction, json_schema_hint) if p]
+    if sys_parts:
+        messages.append({"role": "system", "content": "\n\n".join(sys_parts)})
+    messages.append({"role": "user", "content": prompt})
+
+    models = ["openai/gpt-oss-20b", "qwen/qwen3.8-27b", "openai/gpt-oss-120b"]
+    headers = {
+        "Authorization": f"Bearer {api_key}",
+        "Content-Type": "application/json",
+    }
+    last_err: Optional[Exception] = None
+    for m in models:
+        try:
+            with httpx.Client(timeout=45.0) as client:
+                res = client.post(
+                    "https://api.groq.com/openai/v1/chat/completions",
+                    headers=headers,
+                    json={"model": m, "messages": messages, "temperature": temperature, "max_tokens": 4096},
+                )
+            if res.status_code == 200:
+                data = res.json()
+                text = (data.get("choices", [{}])[0].get("message", {}).get("content") or "").strip()
+                if text:
+                    return text, f"groq:{m}"
+        except Exception as exc:
+            last_err = exc
+    raise RuntimeError(f"Groq fallback failed: {last_err or 'No model returned content'}")
+
+
+def _fallback_chat(
+    prompt: str,
+    system_instruction: Optional[str] = None,
+    temperature: float = 0.2,
+    json_schema_hint: Optional[str] = None,
+) -> Tuple[str, str]:
+    if settings.GROQ_API_KEY:
+        try:
+            return _groq_chat(prompt, system_instruction=system_instruction, temperature=temperature, json_schema_hint=json_schema_hint)
+        except Exception as exc:
+            logger.warning("Groq fallback failed, trying OpenRouter: %s", exc)
+    if settings.OPENROUTER_API_KEY:
+        return _openrouter_chat(prompt, system_instruction=system_instruction, temperature=temperature, json_schema_hint=json_schema_hint)
+    raise RuntimeError("Gemini, Groq, and OpenRouter all failed or are not configured.")
+
+
+def _openrouter_chat(
+    prompt: str,
+    system_instruction: Optional[str] = None,
+    temperature: float = 0.2,
+    json_schema_hint: Optional[str] = None,
+) -> Tuple[str, str]:
+    api_key = settings.OPENROUTER_API_KEY
+    if not api_key:
+        raise RuntimeError("Neither Gemini API nor OPENROUTER_API_KEY is available.")
+
+    messages = []
+    sys_parts = [p for p in (system_instruction, json_schema_hint) if p]
+    if sys_parts:
+        messages.append({"role": "system", "content": "\n\n".join(sys_parts)})
+    messages.append({"role": "user", "content": prompt})
+
+    models = [
+        "google/gemma-3-27b-it:free",
+        "openrouter/free",
+        "nvidia/nemotron-3.5-lightning:free",
+    ]
+    headers = {
+        "Authorization": f"Bearer {api_key}",
+        "Content-Type": "application/json",
+        "HTTP-Referer": "https://unipilot.app",
+        "X-Title": "UniPilot ACE",
+    }
+    last_err: Optional[Exception] = None
+    for m in models:
+        try:
+            with httpx.Client(timeout=45.0) as client:
+                res = client.post(
+                    "https://openrouter.ai/api/v1/chat/completions",
+                    headers=headers,
+                    json={"model": m, "messages": messages, "temperature": temperature, "max_tokens": 4096},
+                )
+            if res.status_code == 200:
+                data = res.json()
+                text = (data.get("choices", [{}])[0].get("message", {}).get("content") or "").strip()
+                if text:
+                    return text, f"openrouter:{m}"
+        except Exception as exc:
+            last_err = exc
+    raise RuntimeError(f"OpenRouter fallback failed: {last_err or 'No model returned content'}")
+
+
+def _extract_json_block(text: str) -> str:
+    cleaned = text.strip()
+    m = re.search(r"```(?:json)?\s*([\s\S]*?)```", cleaned)
+    if m:
+        return m.group(1).strip()
+    start = cleaned.find("{")
+    end = cleaned.rfind("}")
+    if start != -1 and end > start:
+        return cleaned[start : end + 1]
+    return cleaned
+
+
 def generate_structured_json(
     prompt: str,
     response_schema: Type[T],
@@ -133,20 +250,31 @@ def generate_structured_json(
     model: Optional[str] = None,
     temperature: float = 0.2,
 ) -> Tuple[T, str]:
-    config = types.GenerateContentConfig(
-        response_mime_type="application/json",
-        response_schema=response_schema,
-        temperature=temperature,
-        system_instruction=system_instruction,
-    )
+    try:
+        config = types.GenerateContentConfig(
+            response_mime_type="application/json",
+            response_schema=response_schema,
+            temperature=temperature,
+            system_instruction=system_instruction,
+        )
 
-    def _parse(response) -> T:
-        if getattr(response, "parsed", None) is not None:
-            return response.parsed
-        raw_text = response.text or "{}"
-        return response_schema.model_validate(json.loads(raw_text))
+        def _parse(response) -> T:
+            if getattr(response, "parsed", None) is not None:
+                return response.parsed
+            raw_text = response.text or "{}"
+            return response_schema.model_validate(json.loads(raw_text))
 
-    return _generate_with_retry(contents=prompt, config=config, parse_fn=_parse, model=model)
+        return _generate_with_retry(contents=prompt, config=config, parse_fn=_parse, model=model)
+    except Exception:
+        if not settings.GROQ_API_KEY and not settings.OPENROUTER_API_KEY:
+            raise
+        schema_json = json.dumps(response_schema.model_json_schema())
+        hint = (
+            "Respond ONLY with valid JSON matching this JSON Schema (no markdown or extra text):\n"
+            + schema_json
+        )
+        raw, used = _fallback_chat(prompt, system_instruction=system_instruction, temperature=temperature, json_schema_hint=hint)
+        return response_schema.model_validate(json.loads(_extract_json_block(raw))), used
 
 
 def generate_text(
@@ -155,15 +283,20 @@ def generate_text(
     model: Optional[str] = None,
     temperature: float = 0.3,
 ) -> Tuple[str, str]:
-    config = types.GenerateContentConfig(
-        temperature=temperature,
-        system_instruction=system_instruction,
-    )
+    try:
+        config = types.GenerateContentConfig(
+            temperature=temperature,
+            system_instruction=system_instruction,
+        )
 
-    def _parse(response) -> str:
-        return (response.text or "").strip()
+        def _parse(response) -> str:
+            return (response.text or "").strip()
 
-    return _generate_with_retry(contents=prompt, config=config, parse_fn=_parse, model=model)
+        return _generate_with_retry(contents=prompt, config=config, parse_fn=_parse, model=model)
+    except Exception:
+        if not settings.GROQ_API_KEY and not settings.OPENROUTER_API_KEY:
+            raise
+        return _fallback_chat(prompt, system_instruction=system_instruction, temperature=temperature)
 
 
 def generate_vision_json(
