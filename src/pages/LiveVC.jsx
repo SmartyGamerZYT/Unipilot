@@ -70,16 +70,19 @@ export default function LiveVC() {
       setTopics(tRes.topics || []);
       setRequestsData(rRes);
       setWallet(wRes);
-      if (tRes.topics?.length && !selectedTopic) {
-        setSelectedTopic(tRes.topics[0].topic);
-        setSubject(tRes.topics[0].subject || 'General');
+      if (tRes.topics?.length) {
+        setSelectedTopic((cur) => {
+          if (cur) return cur;
+          setSubject(tRes.topics[0].subject || 'General');
+          return tRes.topics[0].topic;
+        });
       }
     } catch (err) {
       setError(err.message || 'Failed to load Live VC.');
     } finally {
       setLoading(false);
     }
-  }, [selectedTopic]);
+  }, []);
 
   useEffect(() => {
     loadAll();
@@ -188,9 +191,6 @@ export default function LiveVC() {
             <Video className="h-6 w-6 text-indigo-600" />
             Live VC · Peer Teaching & Doubt Rooms
           </h1>
-          <p className="text-sm text-slate-600">
-            Ask peers who studied the same topic for live 1-on-1 video, screen share & whiteboard help, or earn withdrawable credits by teaching.
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-darkBorder bg-white px-4 py-2.5">
@@ -273,9 +273,6 @@ export default function LiveVC() {
         <div className="grid gap-5 lg:grid-cols-2">
           <form onSubmit={handleAskSubmit} className="rounded-2xl border border-darkBorder bg-white p-5 space-y-4">
             <h2 className="text-base font-bold text-black">Ask Peers for Help on a Topic</h2>
-            <p className="text-xs text-slate-600">
-              Your request is sent to all other students who have this same topic in their Document Library.
-            </p>
 
             {topics.length > 0 && (
               <label className="block text-xs font-semibold text-black">
