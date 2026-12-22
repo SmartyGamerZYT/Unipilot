@@ -2,6 +2,7 @@
 
 import json
 import os
+import tempfile
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -62,8 +63,16 @@ from backend.app.services.ace.tutor_service import (
 
 router = APIRouter(tags=["ACE Study Intelligence"])
 
-UPLOAD_DIR = Path(__file__).resolve().parent.parent.parent / "uploads" / "ace"
-UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+UPLOAD_DIR = (
+    Path(tempfile.gettempdir()) / "ace_uploads"
+    if os.getenv("VERCEL")
+    else Path(__file__).resolve().parent.parent.parent / "uploads" / "ace"
+)
+try:
+    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+except OSError:
+    UPLOAD_DIR = Path(tempfile.gettempdir()) / "ace_uploads"
+    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 
 # ---------------------------------------------------------------------------
