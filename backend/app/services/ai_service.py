@@ -175,6 +175,24 @@ async def ask_ai(
     if usable(result):
         return result
 
+    from backend.app.core.config import settings
+    if settings.GROQ_API_KEY:
+        groq_headers = {"Authorization": f"Bearer {settings.GROQ_API_KEY}", "Content-Type": "application/json"}
+        async with httpx.AsyncClient(timeout=20.0) as client:
+            for g_model in ("openai/gpt-oss-20b", "qwen/qwen3.8-27b", "openai/gpt-oss-120b"):
+                try:
+                    gres = await client.post(
+                        "https://api.groq.com/openai/v1/chat/completions",
+                        headers=groq_headers,
+                        json={"model": g_model, "messages": messages, "max_tokens": max_tokens, "temperature": temperature},
+                    )
+                    if gres.status_code == 200:
+                        gtxt = (gres.json().get("choices", [{}])[0].get("message", {}).get("content") or "").strip()
+                        if usable(gtxt):
+                            return gtxt
+                except Exception:
+                    pass
+
     api_key = _get_key()
     if not api_key:
         return ""

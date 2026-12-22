@@ -148,6 +148,7 @@ class AceTopicSummary(Base):
     summary_text = Column(Text, nullable=True)
     content = Column(JSON, default=dict)
     flashcards = Column(JSON, default=list)
+    quiz_questions = Column(JSON, default=list)
     generation_model = Column(String, nullable=True)
     version = Column(Integer, default=1)
     status = Column(String, default="published")

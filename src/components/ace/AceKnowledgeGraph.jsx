@@ -34,7 +34,8 @@ export default function AceKnowledgeGraph({ onOpenTopic, onStartQuiz, onOpenTuto
   const [showPrereq, setShowPrereq] = useState(true);
   const [showRelated, setShowRelated] = useState(true);
   const [selectedNodeId, setSelectedNodeId] = useState(null);
-  const [zoom, setZoom] = useState(1);
+  const [hoveredNodeId, setHoveredNodeId] = useState(null);
+  const [zoom, setZoom] = useState(0.85);
 
   const containerRef = useRef(null);
   const dragRef = useRef({ dragging: false, startX: 0, startY: 0, sl: 0, st: 0 });
@@ -60,17 +61,51 @@ export default function AceKnowledgeGraph({ onOpenTopic, onStartQuiz, onOpenTuto
     });
   }, [data, selectedSubject, searchQuery]);
 
-  const nodePositions = useMemo(() => {
+  const { nodePositions, subjectHubs, svgWidth, svgHeight } = useMemo(() => {
     const pos = {};
-    const cols = 3;
-    const xGap = 250;
-    const yGap = 130;
-    filteredNodes.forEach((n, idx) => {
-      const col = idx % cols;
-      const row = Math.floor(idx / cols);
-      pos[n.id] = { x: 140 + col * xGap, y: 90 + row * yGap };
+    const hubs = [];
+    const bySubject = {};
+    filteredNodes.forEach((n) => {
+      const key = n.subject_title || 'General';
+      if (!bySubject[key]) bySubject[key] = [];
+      bySubject[key].push(n);
     });
-    return pos;
+
+    const subjectEntries = Object.entries(bySubject);
+    const numSubj = Math.max(subjectEntries.length, 1);
+    const width = Math.max(1500, numSubj <= 2 ? 1500 : 1850);
+    const height = Math.max(960, Math.ceil(numSubj / 2) * 520 + 180);
+    const cols = numSubj === 1 ? 1 : 2;
+    const cellW = width / cols;
+    const cellH = height / Math.ceil(numSubj / cols);
+
+    subjectEntries.forEach(([subjTitle, nodes], sIdx) => {
+      const col = sIdx % cols;
+      const row = Math.floor(sIdx / cols);
+      const cx = cellW * col + cellW / 2;
+      const cy = cellH * row + cellH / 2;
+      const ringRadius = Math.min(cellW, cellH) * (nodes.length > 6 ? 0.36 : 0.28);
+
+      hubs.push({ title: subjTitle, cx, cy, radius: ringRadius + 115, count: nodes.length });
+
+      nodes.forEach((n, idx) => {
+        if (nodes.length === 1) {
+          pos[n.id] = { x: cx, y: cy };
+          return;
+        }
+        const ring = idx < 6 ? 1 : 2;
+        const ringNodes = ring === 1 ? Math.min(nodes.length, 6) : nodes.length - 6;
+        const idxInRing = ring === 1 ? idx : idx - 6;
+        const r = ring === 1 ? ringRadius * 0.72 : ringRadius * 1.25;
+        const angle = (idxInRing / Math.max(ringNodes, 1)) * Math.PI * 2 - Math.PI / 2 + sIdx * 0.4;
+        pos[n.id] = {
+          x: Math.round(cx + Math.cos(angle) * r),
+          y: Math.round(cy + Math.sin(angle) * r),
+        };
+      });
+    });
+
+    return { nodePositions: pos, subjectHubs: hubs, svgWidth: width, svgHeight: height };
   }, [filteredNodes]);
 
   const filteredEdges = useMemo(() => {
@@ -84,13 +119,21 @@ export default function AceKnowledgeGraph({ onOpenTopic, onStartQuiz, onOpenTuto
   }, [data, filteredNodes, showPrereq, showRelated]);
 
   const selectedNode = filteredNodes.find((n) => n.id === selectedNodeId) || filteredNodes[0] || null;
+  const focusId = hoveredNodeId || selectedNodeId;
+  const connectedIds = useMemo(() => {
+    if (!focusId) return null;
+    const set = new Set([focusId]);
+    filteredEdges.forEach((e) => {
+      if (e.source === focusId) set.add(e.target);
+      if (e.target === focusId) set.add(e.source);
+    });
+    return set;
+  }, [focusId, filteredEdges]);
 
   if (loading) return <div className="rounded-2xl border border-darkBorder bg-white p-6 text-sm text-slate-500">Building Knowledge Network...</div>;
   if (error) return <div className="rounded-xl border border-rose-300 bg-rose-50 p-4 text-xs text-rose-800">{error}</div>;
 
   const stats = data?.stats || {};
-  const svgWidth = Math.max(820, 3 * 250 + 120);
-  const svgHeight = Math.max(420, Math.ceil(filteredNodes.length / 3) * 130 + 120);
 
   return (
     <div className="space-y-5">
@@ -180,55 +223,88 @@ export default function AceKnowledgeGraph({ onOpenTopic, onStartQuiz, onOpenTuto
                   containerRef.current.scrollTop = dragRef.current.st - (e.pageY - dragRef.current.startY);
                 }}
                 onMouseUp={() => { dragRef.current.dragging = false; }}
-                className="h-[460px] overflow-auto cursor-grab active:cursor-grabbing bg-slate-50"
+                className="h-[620px] overflow-auto cursor-grab active:cursor-grabbing bg-slate-950"
               >
                 <svg width={svgWidth * zoom} height={svgHeight * zoom} viewBox={`0 0 ${svgWidth} ${svgHeight}`}>
                   <defs>
+                    <radialGradient id="constellation-glow" cx="50%" cy="50%" r="50%">
+                      <stop offset="0%" stopColor="#6366f1" stopOpacity="0.18" />
+                      <stop offset="100%" stopColor="#0f172a" stopOpacity="0" />
+                    </radialGradient>
+                    <pattern id="vast-grid" width="48" height="48" patternUnits="userSpaceOnUse">
+                      <path d="M 48 0 L 0 0 0 48" fill="none" stroke="rgba(148,163,184,0.08)" strokeWidth="1" />
+                    </pattern>
                     <marker id="arrow-prereq" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                      <path d="M 0 1 L 10 5 L 0 9 z" fill="#6366f1" />
+                      <path d="M 0 1 L 10 5 L 0 9 z" fill="#818cf8" />
                     </marker>
                   </defs>
+                  <rect width={svgWidth} height={svgHeight} fill="url(#vast-grid)" />
+
+                  {/* Subject Constellation Clusters */}
+                  {subjectHubs.map((hub) => (
+                    <g key={hub.title}>
+                      <circle cx={hub.cx} cy={hub.cy} r={hub.radius} fill="url(#constellation-glow)" stroke="rgba(99,102,241,0.22)" strokeDasharray="6 6" strokeWidth="1.5" />
+                      <text x={hub.cx} y={hub.cy - hub.radius + 24} textAnchor="middle" fontSize="13" fontWeight="800" fill="#a5b4fc" letterSpacing="1.2">
+                        {hub.title.toUpperCase()} ({hub.count})
+                      </text>
+                    </g>
+                  ))}
+
+                  {/* Curved Bezier Knowledge Edges */}
                   {filteredEdges.map((edge) => {
                     const p1 = nodePositions[edge.source];
                     const p2 = nodePositions[edge.target];
                     if (!p1 || !p2) return null;
                     const isPrereq = edge.type === 'prerequisite';
+                    const isHighlighted = !connectedIds || (connectedIds.has(edge.source) && connectedIds.has(edge.target));
+                    const mx = (p1.x + p2.x) / 2;
+                    const my = (p1.y + p2.y) / 2 - 28;
                     return (
-                      <line
+                      <path
                         key={edge.id}
-                        x1={p1.x}
-                        y1={p1.y}
-                        x2={p2.x}
-                        y2={p2.y}
-                        stroke={isPrereq ? '#6366f1' : '#94a3b8'}
-                        strokeWidth={isPrereq ? 2 : 1.5}
-                        strokeDasharray={isPrereq ? undefined : '5 4'}
+                        d={`M ${p1.x} ${p1.y} Q ${mx} ${my} ${p2.x} ${p2.y}`}
+                        fill="none"
+                        stroke={isPrereq ? '#818cf8' : '#38bdf8'}
+                        strokeWidth={isHighlighted ? (isPrereq ? 2.4 : 1.8) : 1}
+                        strokeOpacity={isHighlighted ? 0.85 : 0.16}
+                        strokeDasharray={isPrereq ? undefined : '6 4'}
                         markerEnd={isPrereq ? 'url(#arrow-prereq)' : undefined}
                       />
                     );
                   })}
+
+                  {/* Topic Nodes */}
                   {filteredNodes.map((node) => {
                     const p = nodePositions[node.id];
                     if (!p) return null;
                     const st = STATUS_COLORS[node.status] || STATUS_COLORS.available;
                     const isSel = selectedNode?.id === node.id;
+                    const isDimmed = connectedIds && !connectedIds.has(node.id);
                     return (
-                      <g key={node.id} transform={`translate(${p.x - 95}, ${p.y - 34})`} onClick={() => setSelectedNodeId(node.id)} className="cursor-pointer">
+                      <g
+                        key={node.id}
+                        transform={`translate(${p.x - 100}, ${p.y - 36})`}
+                        onClick={() => setSelectedNodeId(node.id)}
+                        onMouseEnter={() => setHoveredNodeId(node.id)}
+                        onMouseLeave={() => setHoveredNodeId(null)}
+                        opacity={isDimmed ? 0.25 : 1}
+                        className="cursor-pointer transition-opacity"
+                      >
                         <rect
-                          width="190"
-                          height="68"
-                          rx="12"
-                          fill={st.bg}
-                          stroke={st.ring}
-                          strokeWidth={isSel ? 3 : 1.5}
+                          width="200"
+                          height="72"
+                          rx="14"
+                          fill="#0f172a"
+                          stroke={isSel ? '#38bdf8' : st.ring}
+                          strokeWidth={isSel ? 3 : 1.8}
                         />
-                        <text x="12" y="24" fontSize="12" fontWeight="700" fill="#0f172a">
-                          {node.title.length > 22 ? `${node.title.slice(0, 21)}…` : node.title}
+                        <text x="14" y="25" fontSize="12.5" fontWeight="700" fill="#f8fafc">
+                          {node.title.length > 23 ? `${node.title.slice(0, 22)}…` : node.title}
                         </text>
-                        <text x="12" y="42" fontSize="10" fill="#475569">
-                          {node.subject_title}
+                        <text x="14" y="43" fontSize="10" fill="#94a3b8">
+                          {node.module_title}
                         </text>
-                        <text x="12" y="56" fontSize="10" fontWeight="700" fill={st.text}>
+                        <text x="14" y="59" fontSize="10.5" fontWeight="700" fill={st.ring}>
                           {st.label} · {Math.round(node.mastery_score)}%
                         </text>
                       </g>

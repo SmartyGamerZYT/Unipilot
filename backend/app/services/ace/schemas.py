@@ -59,6 +59,15 @@ class FlashcardAI(BaseModel):
     concept_tag: str = Field(default="Core Concept")
 
 
+class SavedQuizQuestionAI(BaseModel):
+    question: str
+    options: List[str] = Field(default_factory=list)
+    correct_answer: str
+    explanation: str = ""
+    concept_tag: str = Field(default="Core Concept")
+    difficulty: str = Field(default="medium")
+
+
 class TopicLearningContentAI(BaseModel):
     topic_overview: str
     simple_explanation: str
@@ -73,6 +82,7 @@ class TopicLearningContentAI(BaseModel):
     important_points: List[str] = Field(default_factory=list)
     key_terminology: List[str] = Field(default_factory=list)
     flashcards: List[FlashcardAI] = Field(default_factory=list)
+    quiz_questions: List[SavedQuizQuestionAI] = Field(default_factory=list)
     diagram_description: Optional[str] = Field(default=None)
     general_ai_notes: Optional[str] = Field(default=None)
 

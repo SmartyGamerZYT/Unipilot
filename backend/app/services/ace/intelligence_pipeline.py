@@ -44,6 +44,7 @@ TOPIC_THEORY_SYSTEM_INSTRUCTION = """You are an expert university educator writi
 Requirements:
 - Cover: topic_overview, simple_explanation, formal_definition, types_and_classifications, working_mechanism, step_by_step_explanation, examples, real_world_applications, advantages, limitations, important_points, key_terminology.
 - Also generate 5 to 8 high-yield `flashcards` (front question/prompt, back concise answer, difficulty easy/medium/hard, concept_tag).
+- Also generate 3 to 5 `quiz_questions` (each with `question`, 4 `options`, `correct_answer` matching one option, `explanation`, `concept_tag`, `difficulty`).
 - Preserve technical terminology without oversimplifying core concepts, and avoid repeating the same explanation across sections.
 - Set diagram_description ONLY if a diagram/figure is actually described in the provided source text; otherwise null.
 - Never invent facts or claim a source contains information it does not. If you add brief helpful context beyond the uploaded notes, place it strictly in `general_ai_notes`."""
@@ -202,12 +203,14 @@ async def generate_topic_learning_content(
 
     content_dict = content_ai.model_dump()
     flashcards_list = content_dict.pop("flashcards", [])
+    quiz_list = content_dict.pop("quiz_questions", [])
 
     if existing:
         existing.title = topic.title
         existing.summary_text = content_ai.topic_overview
         existing.content = content_dict
         existing.flashcards = flashcards_list
+        existing.quiz_questions = quiz_list
         existing.generation_model = model_used
         existing.version = (existing.version or 1) + 1
         existing.updated_at = datetime.utcnow()
@@ -224,6 +227,7 @@ async def generate_topic_learning_content(
         summary_text=content_ai.topic_overview,
         content=content_dict,
         flashcards=flashcards_list,
+        quiz_questions=quiz_list,
         generation_model=model_used,
         version=1,
         status="published",

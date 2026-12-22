@@ -29,6 +29,130 @@ const layerNames = [
   ['exam_points', 'Exam points'],
 ];
 
+function SavedExamQuiz({ onFinish }) {
+  const [questions, setQuestions] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [started, setStarted] = useState(false);
+  const [answers, setAnswers] = useState({});
+  const [result, setResult] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [seconds, setSeconds] = useState(0);
+
+  const loadQuiz = () => {
+    setLoading(true);
+    setError('');
+    api.aceGetExamQuiz()
+      .then((res) => setQuestions(res.questions || []))
+      .catch((err) => setError(err.message || 'Could not load saved quiz questions.'))
+      .finally(() => setLoading(false));
+  };
+
+  React.useEffect(() => { loadQuiz(); }, []);
+
+  React.useEffect(() => {
+    if (!started || result) return;
+    const t = setInterval(() => setSeconds((s) => s + 1), 1000);
+    return () => clearInterval(t);
+  }, [started, result]);
+
+  const submit = async () => {
+    if (busy || !questions.length) return;
+    setBusy(true);
+    setError('');
+    try {
+      const graded = await api.aceSubmitExamQuiz({
+        time_spent_seconds: seconds,
+        answers: questions.map((q) => ({ id: q.id, selected_answer: answers[q.id] || '' })),
+      });
+      setResult(graded);
+      onFinish?.({ percent: graded.score_percent, matched: [], missing: [], breakdown: [] });
+    } catch (err) {
+      setError(err.message || 'Failed to grade quiz.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (loading) return <p className="text-sm text-slate-600">Loading saved quiz questions from database…</p>;
+  if (error) return <p role="alert" className="text-sm text-rose-700">{error}</p>;
+  if (!questions.length) {
+    return (
+      <div className="space-y-2">
+        <p className="text-sm text-slate-600">
+          No pre-generated quiz questions in the database yet. Upload & analyze a PDF in Document Library (or generate a quiz in Study Studio) to populate this exam bank.
+        </p>
+        <button type="button" className={button} onClick={loadQuiz}>Refresh from database</button>
+      </div>
+    );
+  }
+
+  if (!started) {
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-darkBorder bg-white p-4">
+        <div>
+          <p className="font-bold text-black">Combined Database Quiz ({questions.length} questions)</p>
+          <p className="text-xs text-slate-600">Uses quiz questions already generated and saved from all PDFs in your Document Library — no re-analysis needed.</p>
+        </div>
+        <button type="button" className={button} onClick={() => { setStarted(true); setAnswers({}); setResult(null); setSeconds(0); }}>
+          Start Saved Exam Quiz
+        </button>
+      </div>
+    );
+  }
+
+  if (result) {
+    return (
+      <div className="space-y-4 rounded-xl border border-darkBorder bg-white p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="text-lg font-extrabold text-black">Exam Score: {result.score_percent}% ({result.correct_count}/{result.total_questions})</p>
+            <p className="text-xs text-slate-600">+{result.xp_earned} XP saved to Exam Performance</p>
+          </div>
+          <button type="button" className={button} onClick={() => { setStarted(false); setResult(null); }}>Retake Quiz</button>
+        </div>
+        <div className="space-y-2">
+          {result.questions.map((gq, idx) => (
+            <div key={gq.id || idx} className={`rounded-lg border p-3 text-xs ${gq.is_correct ? 'border-emerald-200 bg-emerald-50/40' : 'border-rose-200 bg-rose-50/40'}`}>
+              <p className="font-bold text-black">{idx + 1}. {gq.question}</p>
+              <p className="text-slate-700 mt-1">Your answer: <strong>{gq.user_answer || '—'}</strong> · Correct: <strong>{gq.correct_answer}</strong></p>
+              {gq.explanation && <p className="text-slate-600 mt-0.5">{gq.explanation}</p>}
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between text-xs font-semibold text-slate-600">
+        <span>{questions.length} Saved Questions (All PDFs)</span>
+        <span>Time: {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}</span>
+      </div>
+      {questions.map((q, idx) => (
+        <div key={q.id} className="rounded-xl border border-darkBorder bg-white p-4 space-y-2">
+          <div className="text-[11px] font-semibold text-indigo-700">{q.subject_name} · {q.topic_title} · {q.concept_tag}</div>
+          <p className="text-sm font-bold text-black">{idx + 1}. {q.question}</p>
+          <div className="grid gap-1.5">
+            {(q.options || []).map((opt) => (
+              <button
+                key={opt}
+                type="button"
+                onClick={() => setAnswers({ ...answers, [q.id]: opt })}
+                className={`text-left rounded-lg border px-3 py-2 text-xs ${answers[q.id] === opt ? 'border-indigo-600 bg-indigo-50 font-bold text-indigo-900' : 'border-slate-200 text-black hover:bg-slate-50'}`}
+              >
+                {opt}
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+      <button type="button" className={button} disabled={busy} onClick={submit}>{busy ? 'Grading…' : 'Submit Exam Quiz'}</button>
+    </div>
+  );
+}
+
 function MockExam({ topics, onFinish }) {
   const [deadline, setDeadline] = useState(null);
   const [clock, setClock] = useState(Date.now());
@@ -156,6 +280,7 @@ export default function LearningWorkspace() {
   const [aceTopicId, setAceTopicId] = useState(null);
   const [aceAttemptId, setAceAttemptId] = useState(null);
   const [aceStudioSubTab, setAceStudioSubTab] = useState('summary');
+  const [aceTopics, setAceTopics] = useState([]);
   const [syncAttempt, setSyncAttempt] = useState(0);
   React.useEffect(() => {
     setResult(null); setAnswer(''); setStep(0); setAction('step'); setShowModel(false);
@@ -164,6 +289,28 @@ export default function LearningWorkspace() {
   React.useEffect(() => {
     let active = true;
     setSyncState('loading');
+    api.aceGetStudioData().then((res) => {
+      if (!active) return;
+      const mapped = (res.topics || []).map((t) => {
+        const c = t.content || {};
+        const textParts = [
+          t.summary,
+          c.simple_explanation,
+          c.formal_definition,
+          c.working_mechanism,
+          ...(c.important_points || []),
+          ...(c.key_terminology || []),
+        ].filter(Boolean);
+        return {
+          id: t.id,
+          title: t.title,
+          subject: t.unit || 'General',
+          keyConcepts: t.key_concepts || [],
+          text: textParts.join('\n\n'),
+        };
+      });
+      setAceTopics(mapped);
+    }).catch(() => {});
     api.getLearningWorkspace().then((response) => {
       if (!active) return;
       const remote = response.data;
@@ -227,9 +374,10 @@ export default function LearningWorkspace() {
     } catch (err) { setError(err.message || 'Could not create the learning outline.'); } finally { setBusy(false); }
   };
   const topics = useMemo(() => [
+    ...aceTopics,
     ...docs.map((doc) => ({ id: doc.id, title: doc.title, subject: doc.subject, text: doc.syllabusText || '' })),
     ...saved.topics,
-  ], [docs, saved.topics]);
+  ], [aceTopics, docs, saved.topics]);
   const topic = topics.find((item) => item.id === selected) || topics[0];
   const attempts = saved.attempts || [];
   const learning = attempts.filter((item) => item.mode === 'learning');
@@ -407,6 +555,10 @@ export default function LearningWorkspace() {
     )}
     {tab === 'exam' && <PerformanceInsights attempts={attempts} />}
     {['evidence', 'exam'].includes(tab) && <section className={panel}><h2 className="font-bold text-black">{tab === 'evidence' ? 'Learning Evidence' : 'Exam Performance'}</h2>
+      {tab === 'exam' && <SavedExamQuiz onFinish={(value) => {
+        const record = { id: Date.now(), topicId: 'saved-exam', title: 'Combined PDF Exam Quiz', mode: 'revision', kind: 'Saved DB Quiz', percent: value.percent, date: new Date().toISOString(), missing: [] };
+        update({ ...saved, attempts: [record, ...attempts] });
+      }} />}
       {tab === 'exam' && <MockExam topics={topics} onFinish={(value) => {
         const record = { id: Date.now(), topicId: 'mock', title: 'Mock exam', mode: 'revision', kind: 'Timed mock', percent: value.percent, date: new Date().toISOString(), missing: [], breakdown: value.breakdown };
         update({ ...saved, attempts: [record, ...attempts] });

@@ -135,6 +135,103 @@ export default function NotesSolver() {
   React.useEffect(() => {
     workspaceStorage.setItem(generatedKey, JSON.stringify({ summaries: docSummaries, cards: docCards, quizzes: docQuizzes }));
   }, [generatedKey, docSummaries, docCards, docQuizzes]);
+
+  // Hydrate NotesSolver directly from the database (one-time Gemini analysis outputs: summaries, flashcards, quizzes)
+  React.useEffect(() => {
+    let active = true;
+    Promise.all([
+      api.aceGetStudioData().catch(() => ({ topics: [], flashcards: [] })),
+      api.aceGetExamQuiz().catch(() => ({ questions: [] })),
+    ]).then(([studio, exam]) => {
+      if (!active) return;
+      const dbTopics = studio.topics || [];
+      if (!dbTopics.length) return;
+
+      const dbDocs = dbTopics.map((t) => {
+        const c = t.content || {};
+        const text = [
+          t.summary,
+          c.simple_explanation,
+          c.formal_definition,
+          c.working_mechanism,
+          ...(c.important_points || []),
+        ].filter(Boolean).join('\n\n');
+        return {
+          id: t.id,
+          ownerId: user.id,
+          title: t.title,
+          subject: t.unit || 'Analyzed PDF',
+          syllabusText: text,
+          size: 'Saved in DB',
+          pages: '—',
+          status: 'DB Cached',
+          uploadedAt: 'From Document Library',
+          fromDb: true,
+        };
+      });
+
+      setDocs((prev) => {
+        const existingIds = new Set(prev.map((d) => d.id));
+        const additions = dbDocs.filter((d) => !existingIds.has(d.id));
+        return additions.length ? [...additions, ...prev] : prev;
+      });
+      setSelectedDocId((cur) => cur || dbDocs[0].id);
+
+      setDocSummaries((prev) => {
+        const next = { ...prev };
+        dbTopics.forEach((t) => {
+          if (!next[t.id] && (t.summary || t.important_points?.length)) {
+            const c = t.content || {};
+            next[t.id] = {
+              summary: [t.summary, c.simple_explanation].filter(Boolean).join('\n\n'),
+              key_takeaways: t.important_points?.length ? t.important_points : (t.key_concepts || []),
+              formulas: c.key_terminology || [],
+            };
+          }
+        });
+        return next;
+      });
+
+      setDocCards((prev) => {
+        const next = { ...prev };
+        const byTopic = {};
+        (studio.flashcards || []).forEach((fc) => {
+          if (!byTopic[fc.topic_id]) byTopic[fc.topic_id] = [];
+          byTopic[fc.topic_id].push({ id: byTopic[fc.topic_id].length + 1, front: fc.front, back: fc.back });
+        });
+        Object.entries(byTopic).forEach(([tid, cards]) => {
+          if (!next[tid] && cards.length) next[tid] = cards;
+        });
+        return next;
+      });
+
+      setDocQuizzes((prev) => {
+        const next = { ...prev };
+        const byTopic = {};
+        (exam.questions || []).forEach((q) => {
+          if (!q.topic_id || !q.options?.length) return;
+          const list = byTopic[q.topic_id] || [];
+          const correctIdx = Math.max(
+            0,
+            q.options.findIndex((o) => o.trim().toLowerCase() === (q.correct_answer || '').trim().toLowerCase()),
+          );
+          list.push({
+            id: list.length + 1,
+            question: q.question,
+            options: q.options,
+            correct: correctIdx,
+            explanation: q.explanation || 'Saved from initial PDF analysis.',
+          });
+          byTopic[q.topic_id] = list;
+        });
+        Object.entries(byTopic).forEach(([tid, qs]) => {
+          if (!next[tid] && qs.length) next[tid] = qs;
+        });
+        return next;
+      });
+    });
+    return () => { active = false; };
+  }, [user.id]);
   const [isLoadingSummary, setIsLoadingSummary] = useState(false);
   const [isLoadingCards, setIsLoadingCards] = useState(false);
   const [isLoadingQuiz, setIsLoadingQuiz] = useState(false);

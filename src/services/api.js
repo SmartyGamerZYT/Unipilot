@@ -362,6 +362,9 @@ export const api = {
     request('/assessments/submit', { method: 'POST', body: JSON.stringify(payload) }),
   aceGetAssessmentResult: (attemptId) => request(`/assessments/results/${encodeURIComponent(attemptId)}`),
   aceGetAdaptiveInsights: () => request('/adaptive/insights'),
+  aceGetExamQuiz: () => request('/ace/exam-quiz'),
+  aceSubmitExamQuiz: (payload) =>
+    request('/ace/exam-quiz/submit', { method: 'POST', body: JSON.stringify(payload) }),
 
   aceGetTutorTopics: () => request('/tutor/topics'),
   aceGetTutorSession: (topicId, attemptId = null) => {

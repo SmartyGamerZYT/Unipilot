@@ -35,6 +35,11 @@ async def lifespan(app: FastAPI):
         )
         if "profile_extra" not in user_columns:
             await conn.execute(text("ALTER TABLE users ADD COLUMN profile_extra TEXT NOT NULL DEFAULT '{}'"))
+        summary_columns = await conn.run_sync(
+            lambda sync_conn: {column["name"] for column in inspect(sync_conn).get_columns("ace_topic_summaries")}
+        )
+        if "quiz_questions" not in summary_columns:
+            await conn.execute(text("ALTER TABLE ace_topic_summaries ADD COLUMN quiz_questions JSON DEFAULT '[]'"))
     yield
     # Teardown
     await engine.dispose()

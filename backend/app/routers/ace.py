@@ -20,6 +20,8 @@ from backend.app.models.ace_models import (
     AceDocumentChunk,
     AceModule,
     AceProcessingJob,
+    AceQuizAttempt,
+    AceQuizSessionQuestion,
     AceSubject,
     AceTopic,
     AceTopicDocumentSource,
@@ -741,6 +743,143 @@ async def get_result(
 @router.get("/api/adaptive/insights")
 async def adaptive_insights(user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)) -> Dict[str, Any]:
     return await get_adaptive_insights(db, user.id)
+
+
+@router.get("/api/ace/exam-quiz")
+async def get_saved_exam_quiz(user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)) -> Dict[str, Any]:
+    """Return all quiz questions already generated and saved in the database across all uploaded PDFs (no PDF re-analysis)."""
+    subjects = {s.id: s.name for s in (await db.execute(select(AceSubject).where(AceSubject.user_id == user.id))).scalars().all()}
+    topics = {t.id: t for t in (await db.execute(select(AceTopic).where(AceTopic.user_id == user.id))).scalars().all()}
+    summaries = list((await db.execute(select(AceTopicSummary).where(AceTopicSummary.user_id == user.id))).scalars().all())
+    session_qs = list((await db.execute(select(AceQuizSessionQuestion).where(AceQuizSessionQuestion.user_id == user.id))).scalars().all())
+
+    questions: List[Dict[str, Any]] = []
+    seen_texts = set()
+
+    for s in summaries:
+        topic = topics.get(s.topic_id)
+        subj_name = subjects.get(s.subject_id, "General")
+        for idx, q in enumerate(s.quiz_questions or []):
+            q_text = (q.get("question") or "").strip()
+            if not q_text or q_text.lower() in seen_texts:
+                continue
+            seen_texts.add(q_text.lower())
+            questions.append({
+                "id": f"sum-{s.id}-{idx}",
+                "topic_id": s.topic_id,
+                "topic_title": topic.title if topic else s.title,
+                "subject_name": subj_name,
+                "question": q_text,
+                "options": q.get("options") or [],
+                "correct_answer": q.get("correct_answer") or "",
+                "explanation": q.get("explanation") or "",
+                "concept_tag": q.get("concept_tag") or (topic.title if topic else "Core Concept"),
+                "difficulty": q.get("difficulty") or "medium",
+            })
+
+    for sq in session_qs:
+        q_text = (sq.question_text or "").strip()
+        if not q_text or q_text.lower() in seen_texts:
+            continue
+        seen_texts.add(q_text.lower())
+        topic = topics.get(sq.topic_id) if sq.topic_id else None
+        questions.append({
+            "id": f"sq-{sq.id}",
+            "topic_id": sq.topic_id,
+            "topic_title": topic.title if topic else "Topic Quiz",
+            "subject_name": subjects.get(topic.subject_id, "General") if topic else "General",
+            "question": q_text,
+            "options": sq.options or [],
+            "concept_tag": sq.concept_tag or "Core Concept",
+            "difficulty": "medium",
+        })
+
+    return {"total": len(questions), "questions": questions}
+
+
+class ExamQuizAnswer(BaseModel):
+    id: str
+    selected_answer: str = ""
+
+
+class ExamQuizSubmitRequest(BaseModel):
+    answers: List[ExamQuizAnswer]
+    time_spent_seconds: int = 0
+
+
+@router.post("/api/ace/exam-quiz/submit")
+async def submit_saved_exam_quiz(
+    payload: ExamQuizSubmitRequest,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> Dict[str, Any]:
+    """Grade answers against already-saved DB quiz questions and record exam attempt."""
+    summaries = list((await db.execute(select(AceTopicSummary).where(AceTopicSummary.user_id == user.id))).scalars().all())
+    session_qs = list((await db.execute(select(AceQuizSessionQuestion).where(AceQuizSessionQuestion.user_id == user.id))).scalars().all())
+
+    answer_key: Dict[str, Dict[str, Any]] = {}
+    for s in summaries:
+        for idx, q in enumerate(s.quiz_questions or []):
+            answer_key[f"sum-{s.id}-{idx}"] = {
+                "question": q.get("question", ""),
+                "correct_answer": q.get("correct_answer", ""),
+                "explanation": q.get("explanation", ""),
+                "concept_tag": q.get("concept_tag", s.title),
+                "topic_id": s.topic_id,
+            }
+    for sq in session_qs:
+        answer_key[f"sq-{sq.id}"] = {
+            "question": sq.question_text,
+            "correct_answer": sq.correct_answer,
+            "explanation": sq.explanation or "",
+            "concept_tag": sq.concept_tag or "Core Concept",
+            "topic_id": sq.topic_id,
+        }
+
+    graded = []
+    correct_count = 0
+    for ans in payload.answers:
+        meta = answer_key.get(ans.id)
+        if not meta:
+            continue
+        is_correct = ans.selected_answer.strip().lower() == (meta["correct_answer"] or "").strip().lower()
+        if is_correct:
+            correct_count += 1
+        graded.append({
+            "id": ans.id,
+            "question": meta["question"],
+            "user_answer": ans.selected_answer,
+            "correct_answer": meta["correct_answer"],
+            "is_correct": is_correct,
+            "explanation": meta["explanation"],
+            "concept_tag": meta["concept_tag"],
+        })
+
+    total = max(len(graded), 1)
+    score_percent = round((correct_count / total) * 100)
+    xp_earned = correct_count * 15 + (25 if score_percent >= 80 else 0)
+
+    db.add(
+        AceQuizAttempt(
+            user_id=user.id,
+            subject="All Uploaded PDFs",
+            topic="Combined Exam Quiz",
+            difficulty="mixed",
+            score=score_percent,
+            total_questions=len(graded),
+            xp_earned=xp_earned,
+            time_spent_seconds=payload.time_spent_seconds,
+        )
+    )
+    await db.commit()
+
+    return {
+        "score_percent": score_percent,
+        "correct_count": correct_count,
+        "total_questions": len(graded),
+        "xp_earned": xp_earned,
+        "questions": graded,
+    }
 
 
 # ---------------------------------------------------------------------------
