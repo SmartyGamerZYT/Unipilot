@@ -13,9 +13,10 @@ OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 # Let OpenRouter select an available text model instead of pinning the app to
 # free model slugs that providers can retire or rate-limit without notice.
 FREE_MODELS = [
-    "openrouter/free",
     "nvidia/nemotron-3.5-lightning:free",
-    "google/gemma-4-26b-a4b-it:free",
+    "openrouter/free",
+    "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "google/gemma-4-31b-it:free",
 ]
 
 
@@ -47,7 +48,7 @@ async def _post_with_error(model: str, messages: List[Dict], api_key: str,
         "max_tokens": max_tokens,
         "temperature": temperature,
     }
-    async with httpx.AsyncClient(timeout=14.0) as client:
+    async with httpx.AsyncClient(timeout=10.0) as client:
         try:
             res = await client.post(
                 OPENROUTER_URL, headers=_headers(api_key), json=payload
@@ -178,7 +179,10 @@ async def ask_ai(
     if not api_key:
         return ""
     rate_limited = False
+    started_at = _time.time()
     for model in FREE_MODELS:
+        if _time.time() - started_at > 22.0:
+            break
         result, error = await _post_with_error(model, messages, api_key, max_tokens, temperature)
         rate_limited = rate_limited or bool(error and error.get("status") == 429)
         if usable(result):

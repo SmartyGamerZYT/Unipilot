@@ -8,6 +8,25 @@ from backend.app.models.workspace_record import WorkspaceRecord
 from backend.app.models.subscription import SubscriptionRequest
 from backend.app.models.portfolio import PublishedPortfolio
 from backend.app.models.battle import BattleRoom
+from backend.app.models.ace_models import (
+    AceSubject,
+    AceModule,
+    AceTopic,
+    AceProcessingJob,
+    AceDocument,
+    AceDocumentChunk,
+    AceTopicDocumentSource,
+    AceTopicSummary,
+    AceKnowledgeEdge,
+    AceDiagramAttempt,
+    AceQuizSession,
+    AceQuizSessionQuestion,
+    AceQuizAttempt,
+    AceQuestionResponse,
+    AceTopicMastery,
+    AceLearningRecommendation,
+    AceTutorSession,
+)
 
 __all__ = [
     "User",
@@ -21,4 +40,21 @@ __all__ = [
     "SubscriptionRequest",
     "PublishedPortfolio",
     "BattleRoom",
+    "AceSubject",
+    "AceModule",
+    "AceTopic",
+    "AceProcessingJob",
+    "AceDocument",
+    "AceDocumentChunk",
+    "AceTopicDocumentSource",
+    "AceTopicSummary",
+    "AceKnowledgeEdge",
+    "AceDiagramAttempt",
+    "AceQuizSession",
+    "AceQuizSessionQuestion",
+    "AceQuizAttempt",
+    "AceQuestionResponse",
+    "AceTopicMastery",
+    "AceLearningRecommendation",
+    "AceTutorSession",
 ]

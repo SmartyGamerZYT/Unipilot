@@ -309,4 +309,77 @@ export const api = {
     method: 'POST',
     body: JSON.stringify(payload),
   }),
+
+  // --- ACE Study Intelligence API ---
+  aceListDocuments: () => request('/documents'),
+  aceGetDocument: (documentId) => request(`/documents/${encodeURIComponent(documentId)}`),
+  aceDeleteDocument: (documentId) => request(`/documents/${encodeURIComponent(documentId)}`, { method: 'DELETE' }),
+  aceUploadDocuments: async (files, subject = 'General', instruction = '') => {
+    const form = new FormData();
+    form.append('subject', subject || 'General');
+    if (instruction) form.append('instruction', instruction);
+    files.forEach((f) => form.append('files', f));
+    const token = localStorage.getItem('unipilot_token');
+    const localWorkspace = localStorage.getItem('unipilot_local_mode');
+    const headers = {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(!token && localWorkspace ? { 'X-UniPilot-Local': localWorkspace } : {}),
+    };
+    const res = await fetch(`${API_BASE}/documents/upload`, { method: 'POST', headers, body: form });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ detail: `Upload failed (${res.status})` }));
+      throw new Error(err.detail || `HTTP ${res.status}`);
+    }
+    return res.json();
+  },
+  aceProcessDocuments: (documentIds = null, runAsync = true) =>
+    request('/jobs/process', {
+      method: 'POST',
+      body: JSON.stringify({ document_ids: documentIds, run_async: runAsync }),
+    }),
+  aceGetJobStatus: (jobId) => request(`/jobs/${encodeURIComponent(jobId)}`),
+  aceRetryJob: (jobId) => request(`/jobs/${encodeURIComponent(jobId)}/retry`, { method: 'POST' }),
+  aceCancelJob: (jobId) => request(`/jobs/${encodeURIComponent(jobId)}/cancel`, { method: 'POST' }),
+
+  aceGetLearningSpace: () => request('/learning-space'),
+  aceGetSubjectModules: (subjectId) => request(`/learning-space/subjects/${encodeURIComponent(subjectId)}`),
+  aceGetModuleTopics: (moduleId) => request(`/learning-space/modules/${encodeURIComponent(moduleId)}`),
+  aceGetTopicPage: (topicId) => request(`/learning-space/topics/${encodeURIComponent(topicId)}`),
+  aceRegenerateTopicContent: (topicId) =>
+    request(`/topics/${encodeURIComponent(topicId)}/generate-learning-content`, { method: 'POST' }),
+  aceUpdateSubtopicProgress: (topicId, completedSubtopics) =>
+    request(`/topics/${encodeURIComponent(topicId)}/subtopics/progress`, {
+      method: 'POST',
+      body: JSON.stringify({ completed_subtopics: completedSubtopics }),
+    }),
+  aceMarkTopicComplete: (topicId) =>
+    request(`/topics/${encodeURIComponent(topicId)}/complete`, { method: 'POST' }),
+
+  aceGetStudioData: () => request('/ace/studio-data'),
+  aceGenerateAssessment: (payload) =>
+    request('/assessments/generate', { method: 'POST', body: JSON.stringify(payload) }),
+  aceSubmitAssessment: (payload) =>
+    request('/assessments/submit', { method: 'POST', body: JSON.stringify(payload) }),
+  aceGetAssessmentResult: (attemptId) => request(`/assessments/results/${encodeURIComponent(attemptId)}`),
+  aceGetAdaptiveInsights: () => request('/adaptive/insights'),
+
+  aceGetTutorTopics: () => request('/tutor/topics'),
+  aceGetTutorSession: (topicId, attemptId = null) => {
+    const params = new URLSearchParams({ topic_id: topicId });
+    if (attemptId) params.set('attempt_id', attemptId);
+    return request(`/tutor/session?${params.toString()}`);
+  },
+  aceStartTutor: (payload) => request('/tutor/start', { method: 'POST', body: JSON.stringify(payload) }),
+  aceSubmitTutorAnswer: (payload) => request('/tutor/answer', { method: 'POST', body: JSON.stringify(payload) }),
+  aceAskTutor: (payload) => request('/tutor/ask', { method: 'POST', body: JSON.stringify(payload) }),
+  aceGetTutorReport: (sessionId) => request(`/tutor/report/${encodeURIComponent(sessionId)}`),
+
+  aceGetKnowledgeNetwork: () => request('/knowledge-network'),
+
+  aceGetDiagramTopics: () => request('/diagrams/topics'),
+  aceGetModuleDiagrams: (moduleId) => request(`/modules/${encodeURIComponent(moduleId)}/diagrams`),
+  aceStartDiagramPractice: (payload) =>
+    request('/diagrams/practice/start', { method: 'POST', body: JSON.stringify(payload) }),
+  aceEvaluateDiagram: (payload) =>
+    request('/diagrams/evaluate', { method: 'POST', body: JSON.stringify(payload) }),
 };

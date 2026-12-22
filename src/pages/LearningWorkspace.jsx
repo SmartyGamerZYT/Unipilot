@@ -11,6 +11,11 @@ import { KnowledgeExplorer, TopicVideos } from '../components/LearningExplorer';
 import Flashcard from '../components/Flashcard';
 import RevisionPractice, { TopicKeywords } from '../components/RevisionPractice';
 import PerformanceInsights from '../components/PerformanceInsights';
+import AceDocumentLibrary from '../components/ace/AceDocumentLibrary';
+import AceLearningSpace from '../components/ace/AceLearningSpace';
+import AceStudyStudio from '../components/ace/AceStudyStudio';
+import AceKnowledgeGraph from '../components/ace/AceKnowledgeGraph';
+import { AceDiagramPanel, AceTutorPanel } from '../components/ace/AceTutorAndDiagram';
 
 const read = (key, fallback) => {
   try { return JSON.parse(workspaceStorage.getItem(key)) ?? fallback; } catch { return fallback; }
@@ -148,6 +153,9 @@ export default function LearningWorkspace() {
   const [conversation, setConversation] = useState([]);
   const [tutorMode, setTutorMode] = useState('guided');
   const [syncState, setSyncState] = useState('loading');
+  const [aceTopicId, setAceTopicId] = useState(null);
+  const [aceAttemptId, setAceAttemptId] = useState(null);
+  const [aceStudioSubTab, setAceStudioSubTab] = useState('summary');
   const [syncAttempt, setSyncAttempt] = useState(0);
   React.useEffect(() => {
     setResult(null); setAnswer(''); setStep(0); setAction('step'); setShowModel(false);
@@ -349,41 +357,16 @@ export default function LearningWorkspace() {
   return <div className="learning-workspace space-y-5">
     <h1 className="text-2xl font-extrabold text-black">{tabs.find(([id]) => id === tab)?.[1]}</h1>
     {syncState === 'offline' && <p role="alert" className="text-sm text-rose-700">Account sync is unavailable. <button className="underline" onClick={() => setSyncAttempt((value) => value + 1)}>Retry</button></p>}
-    {tab === 'library' && <section className={panel}>
-      <h2 className="font-bold text-black">Document Library</h2>
-      <div className="grid gap-2 sm:grid-cols-2">
-        <input className={field} value={librarySubject} onChange={(event) => setLibrarySubject(event.target.value)} placeholder="Subject for upload" />
-        <label className="rounded-lg border border-darkBorder bg-white px-3 py-2 text-sm">Upload document<input type="file" disabled={busy} accept=".pdf,.docx,.pptx,.txt,.png,.jpg,.jpeg" onChange={uploadDocument} className="mt-1 block w-full text-xs" /></label>
-      </div>
-      <input className={field} value={librarySearch} onChange={(event) => setLibrarySearch(event.target.value)} placeholder="Search documents" />
-      {docs.length ? docs.filter((doc) => `${doc.title} ${doc.subject}`.toLowerCase().includes(librarySearch.toLowerCase())).map((doc) => <article key={doc.id} className="rounded-lg border border-darkBorder p-3"><h3 className="font-semibold text-black">{doc.title}</h3><p className="text-sm text-slate-600">{doc.subject} · {doc.size}</p><details className="mt-2 text-sm"><summary>Preview text</summary><p className="max-h-64 overflow-auto whitespace-pre-wrap">{doc.syllabusText || 'No extracted text.'}</p></details><button className="mt-2 text-sm text-rose-700 underline" onClick={() => {
-        const next = docs.filter((item) => item.id !== doc.id);
-        try { workspaceStorage.setItem('unipilot_notes_docs', JSON.stringify(next)); setDocs(next); } catch { setError('Could not update the library.'); }
-      }}>Remove</button>
-        <button className={`${button} ml-3`} disabled={busy || saved.topics.some((item) => item.documentId === doc.id)} onClick={() => createOutline(doc)}>Create learning outline</button>
-      </article>) : <p className="text-sm text-slate-600">No documents yet.</p>}
-    </section>}
-    {tab === 'space' && <section className={panel}>
-      <h2 className="font-bold text-black">Learning Space</h2>
-      {docs.map((doc) => {
-        const related = saved.topics.filter((item) => item.documentId === doc.id);
-        const modules = [...new Set(related.map((item) => item.module))];
-        return <article key={doc.id} className="space-y-3 rounded-xl border border-darkBorder p-4">
-          <h3 className="font-semibold text-black">{doc.subject} · {doc.title}</h3>
-          {!related.length && <button className={button} disabled={busy} onClick={() => createOutline(doc)}>Create learning outline</button>}
-          {modules.map((module) => <div key={module} className="space-y-2"><h4 className="text-sm font-semibold">{module}</h4>
-            {related.filter((item) => item.module === module).map((item) => {
-              const latest = learning.find((record) => record.topicId === item.id);
-              return <button key={item.id} className="flex w-full items-center justify-between rounded-lg border border-darkBorder p-3 text-left text-sm hover:bg-lime-50" onClick={() => { selectTopic(item.id); changeTab('loop'); }}>
-                <span>{item.title}</span><span className="text-xs text-slate-600">{latest ? `${latest.percent}%` : 'Not started'}</span>
-              </button>;
-            })}
-          </div>)}
-        </article>;
-      })}
-      {!docs.length && <button className={button} onClick={() => changeTab('library')}>Add documents</button>}
-    </section>}
-    {!['library', 'space', 'diagram', 'graph', 'evidence', 'exam'].includes(tab) && <div className={panel}>
+    {tab === 'library' && <AceDocumentLibrary onNavigateTab={(nextTab) => changeTab(nextTab)} />}
+    {tab === 'space' && (
+      <AceLearningSpace
+        selectedTopicId={aceTopicId}
+        onSelectTopicId={setAceTopicId}
+        onStartQuizForTopic={(tid) => { setAceTopicId(tid); setAceStudioSubTab('quiz'); changeTab('studio'); }}
+        onOpenTutorForTopic={(tid) => { setAceTopicId(tid); setAceAttemptId(null); changeTab('tutor'); }}
+      />
+    )}
+    {!['library', 'space', 'studio', 'tutor', 'diagram', 'graph', 'evidence', 'exam'].includes(tab) && <div className={panel}>
       <label className="block text-sm font-semibold text-black">Topic<select className={`${field} mt-2`} value={topic?.id || ''} onChange={(event) => selectTopic(event.target.value)}>{!topic && <option value="">No topics yet</option>}{topics.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label>
       {!topic && <Link className="text-sm underline" to="/notes">Upload notes</Link>}
     </div>}
@@ -402,66 +385,26 @@ export default function LearningWorkspace() {
       {result && <div className="space-y-2 rounded-lg border border-darkBorder p-3 text-sm"><strong>Score {result.percent}%</strong><p>{result.feedback}</p>{result.missing?.length > 0 && <p>Review {result.missing.join(', ')}</p>}{result.structure && <p>Structure {result.structure}</p>}{result.model_answer && <><button className="underline" onClick={() => setShowModel(!showModel)}>{showModel ? 'Hide model answer' : 'Show model answer'}</button>{showModel && <p className="whitespace-pre-wrap">{result.model_answer}</p>}</>}</div>}
       <button className="rounded-lg border border-darkBorder px-3 py-2 text-sm" onClick={() => { const index = topics.findIndex((item) => item.id === topic.id); selectTopic(topics[(index + 1) % topics.length].id); }}>Next topic</button>
     </section>}
-    {tab === 'studio' && topic && <section className={panel}>
-      <div className="flex flex-wrap gap-2">{[['summary', 'Summary'], ['cards', 'Flashcards'], ['quiz', 'Quiz'], ['planner', 'Revision planner']].map(([id, label]) => <button key={id} className={studioTab === id ? button : 'rounded-lg border border-darkBorder px-3 py-2 text-sm'} onClick={() => { setStudioTab(id); setError(''); }}>{label}</button>)}</div>
-      {studioTab === 'planner' ? <><div className="flex flex-wrap gap-3">
-        <label className="text-sm">Minutes per day<input type="number" min="1" max="480" className={field} value={dailyMinutes} onChange={(event) => setDailyMinutes(event.target.value)} /></label>
-        <label className="text-sm">Days<input type="number" min="1" max="60" className={field} value={reviewDays} onChange={(event) => setReviewDays(event.target.value)} /></label>
-      </div><p className="text-sm">Time is allocated using your latest learning scores.</p>
-        {Array.from({ length: Math.min(60, Math.max(1, Number(reviewDays) || 1)) }, (_, day) => <details key={day} className="rounded-lg border border-darkBorder p-3"><summary className="text-sm font-semibold">Day {day + 1}</summary>
-          {reviewSchedule.filter((entry) => entry.day === day).map(({ item, minutes }) => <p key={item.id} className="mt-2 text-sm">{item.title} · {minutes} min</p>)}
-        </details>)}
-        <div className="flex flex-wrap gap-3"><button className={button} disabled={!reviewSchedule.length} onClick={addRevisionPlan}>Add review sessions</button><Link className={button} to="/planner">Open Smart Planner</Link></div></> : <>
-        <button className={button} disabled={busy} onClick={generate}>{busy ? 'Generating…' : 'Generate'}</button>
-        {studioTab === 'summary' && output && <div className="text-sm"><p className="whitespace-pre-wrap">{output.summary}</p><ul className="list-disc pl-5">{(output.key_takeaways || []).map((point, i) => <li key={i}>{point}</li>)}</ul></div>}
-        {studioTab === 'cards' && output?.flashcards?.[cardIndex] && <div className="space-y-4">
-          <Flashcard key={`${topic.id}-${cardIndex}`} {...output.flashcards[cardIndex]} label={`Card ${cardIndex + 1} of ${output.flashcards.length}`} />
-          <div className="flex items-center justify-between gap-3">
-            <button className="rounded-lg border border-darkBorder px-3 py-2 text-sm font-semibold" disabled={cardIndex === 0} onClick={() => setCardIndex(cardIndex - 1)}>Previous</button>
-            <span className="text-xs text-slate-600">{cardIndex + 1} / {output.flashcards.length}</span>
-            <button className={button} onClick={() => setCardIndex((cardIndex + 1) % output.flashcards.length)}>Next card</button>
-          </div>
-        </div>}
-        {studioTab === 'quiz' && output?.questions?.[quizIndex] && <div className="space-y-3"><p className="font-semibold">{output.questions[quizIndex].question}</p>{output.questions[quizIndex].options.map((option, index) => <button key={index} className={`block w-full rounded-lg border p-2 text-left text-sm ${quizChoice === index ? 'border-lime-600 bg-lime-50' : 'border-darkBorder'}`} disabled={quizChoice !== null} onClick={() => { setQuizChoice(index); if (index === output.questions[quizIndex].correct) setQuizHits(quizHits + 1); else setQuizMisses((previous) => [...previous, output.questions[quizIndex].question]); }}>{option}</button>)}
-          {quizChoice !== null && <><p className="text-sm">{quizChoice === output.questions[quizIndex].correct ? 'Correct' : 'Incorrect'} · {output.questions[quizIndex].explanation}</p><button className={button} onClick={() => { if (quizIndex + 1 < output.questions.length) { setQuizIndex(quizIndex + 1); setQuizChoice(null); } else { evidence({ percent: Math.round(quizHits / output.questions.length * 100), missing: quizMisses, matched: [] }, 'Quiz', 'learning'); setQuizIndex(output.questions.length); } }}>Next</button></>}</div>}
-      </>}
-    </section>}
-    {tab === 'tutor' && topic && <>
-      <div className="flex gap-2">{['guided', 'chat'].map((value) => <button key={value} className={tutorMode === value ? button : 'rounded-lg border border-darkBorder px-4 py-2 text-sm'} onClick={() => setTutorMode(value)}>{value === 'guided' ? 'Guided learning' : 'Ask a question'}</button>)}</div>
-      {tutorMode === 'guided' ? <GuidedTutor key={topic.id} topic={topic} progress={saved.tutorProgress?.[topic.id]} onProgress={(progress, evaluation) => {
-        const record = evaluation && { id: Date.now(), topicId: topic.id, title: topic.title, mode: 'learning', kind: 'Tutor check', percent: evaluation.score, date: new Date().toISOString(), missing: [] };
-        update({ ...saved, tutorProgress: { ...saved.tutorProgress, [topic.id]: progress }, attempts: record ? [record, ...attempts] : attempts });
-      }} /> : <section className={panel}><h2 className="font-bold text-black">AI Tutor</h2>{conversation.map((item, i) => <div key={i} className="rounded-lg border border-darkBorder p-3 text-sm"><strong>{item.role}</strong><p className="whitespace-pre-wrap">{item.text}</p></div>)}<form onSubmit={askTutor} className="flex gap-2"><input className={field} value={answer} onChange={(event) => setAnswer(event.target.value)} placeholder="Ask about this topic" /><button className={button} disabled={busy}>Send</button></form></section>}
-      <TopicVideos key={topic.id} topic={topic} topics={topics} />
-    </>}
-    {tab === 'studio' && topic && <TopicVideos key={topic.id} topic={topic} topics={topics} />}
-    {['loop', 'studio', 'tutor'].includes(tab) && !topic && <section className={panel}>
+    {tab === 'studio' && (
+      <AceStudyStudio
+        initialTopicId={aceTopicId}
+        initialSubTab={aceStudioSubTab}
+        onOpenTutor={(tid, aid) => { setAceTopicId(tid); setAceAttemptId(aid); changeTab('tutor'); }}
+      />
+    )}
+    {tab === 'tutor' && <AceTutorPanel initialTopicId={aceTopicId} initialAttemptId={aceAttemptId} />}
+    {tab === 'loop' && !topic && <section className={panel}>
       <p className="text-sm text-slate-600">Add a syllabus or notes to select a topic.</p>
       <button className={button} onClick={() => changeTab('library')}>Open Document Library</button>
     </section>}
-    {tab === 'diagram' && <DiagramStudio topics={topics} selectedId={topic?.id} onSelect={selectTopic}
-      onSave={(value) => evidence(value, 'Diagram evaluation', 'learning')} />}
-    {tab === 'graph' && <>
-      <KnowledgeExplorer topics={topics} links={saved.links || []} selectedId={topic?.id} onSelect={selectTopic}
-        onLink={(link) => update({ ...saved, links: [...(saved.links || []), link] })}
-        onRemove={(link) => update({ ...saved, links: (saved.links || []).filter((item) => !(item.from === link.from && item.to === link.to)) })} />
-      <section className={panel}>
-        <h3 className="font-bold text-black">Add topics</h3>
-        <form onSubmit={(event) => {
-          event.preventDefault();
-          if (!newTopic.trim()) return;
-          const item = { id: `topic-${Date.now()}`, title: newTopic.trim(), text: newTopicText.trim(), subject: 'Manual' };
-          update({ ...saved, topics: [...(saved.topics || []), item] });
-          selectTopic(item.id); setNewTopic(''); setNewTopicText('');
-        }} className="space-y-2">
-          <input className={field} value={newTopic} onChange={(event) => setNewTopic(event.target.value)} placeholder="Topic name" required />
-          <textarea className={field} value={newTopicText} onChange={(event) => setNewTopicText(event.target.value)} placeholder="Topic notes" rows={2} />
-          <button className={button}>Add topic</button>
-        </form>
-        <button className="rounded-lg border border-darkBorder px-3 py-2 text-sm font-semibold transition hover:border-lime-600" disabled={!topics.length}
-          onClick={expandGraph}>Build connections from syllabus</button>
-      </section>
-    </>}
+    {tab === 'diagram' && <AceDiagramPanel />}
+    {tab === 'graph' && (
+      <AceKnowledgeGraph
+        onOpenTopic={(tid) => { setAceTopicId(tid); changeTab('space'); }}
+        onStartQuiz={(tid) => { setAceTopicId(tid); setAceStudioSubTab('quiz'); changeTab('studio'); }}
+        onOpenTutor={(tid) => { setAceTopicId(tid); setAceAttemptId(null); changeTab('tutor'); }}
+      />
+    )}
     {tab === 'exam' && <PerformanceInsights attempts={attempts} />}
     {['evidence', 'exam'].includes(tab) && <section className={panel}><h2 className="font-bold text-black">{tab === 'evidence' ? 'Learning Evidence' : 'Exam Performance'}</h2>
       {tab === 'exam' && <MockExam topics={topics} onFinish={(value) => {

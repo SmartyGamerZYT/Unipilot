@@ -123,22 +123,46 @@ async def learning_outline(payload: LearningLayersRequest, current_user: User = 
     )
     from backend.app.services.ai_service import _extract_json_payload
     data = _extract_json_payload(raw)
-    if not isinstance(data, dict) or not isinstance(data.get("modules"), list):
-        raise HTTPException(status_code=503, detail="The learning outline could not be generated.")
     modules = []
-    for module in data["modules"][:12]:
-        if not isinstance(module, dict) or not isinstance(module.get("title"), str) or not isinstance(module.get("topics"), list):
-            continue
-        topics = []
-        for topic in module["topics"][:20]:
-            if isinstance(topic, dict) and isinstance(topic.get("title"), str) and topic["title"].strip():
-                topics.append({"title": topic["title"], "description": str(topic.get("description") or ""),
-                    "key_concepts": [str(item) for item in topic.get("key_concepts", []) if isinstance(item, str)] if isinstance(topic.get("key_concepts"), list) else [],
-                    "prerequisites": [str(item) for item in topic.get("prerequisites", []) if isinstance(item, str)] if isinstance(topic.get("prerequisites"), list) else []})
-        if topics:
-            modules.append({"title": module["title"], "topics": topics})
+    if isinstance(data, dict) and isinstance(data.get("modules"), list):
+        for module in data["modules"][:12]:
+            if not isinstance(module, dict) or not isinstance(module.get("title"), str) or not isinstance(module.get("topics"), list):
+                continue
+            topics = []
+            for topic in module["topics"][:20]:
+                if isinstance(topic, dict) and isinstance(topic.get("title"), str) and topic["title"].strip():
+                    topics.append({
+                        "title": topic["title"],
+                        "description": str(topic.get("description") or ""),
+                        "key_concepts": [str(item) for item in topic.get("key_concepts", []) if isinstance(item, str)] if isinstance(topic.get("key_concepts"), list) else [],
+                        "prerequisites": [str(item) for item in topic.get("prerequisites", []) if isinstance(item, str)] if isinstance(topic.get("prerequisites"), list) else [],
+                    })
+            if topics:
+                modules.append({"title": module["title"], "topics": topics})
+
     if not modules:
-        raise HTTPException(status_code=503, detail="The AI returned no usable topics.")
+        # Build a clean, grounded outline directly from the uploaded document text
+        lines = [line.strip(" •-*#\t") for line in payload.content.splitlines() if line.strip()]
+        bullets = [line for line in lines if len(line) > 12 and len(line) < 180]
+        topics = []
+        for idx, line in enumerate(bullets[:8]):
+            parts = line.split(":", 1)
+            t_title = parts[0].strip()[:80]
+            t_desc = parts[1].strip()[:240] if len(parts) > 1 else line[:240]
+            topics.append({
+                "title": t_title or f"Topic {idx + 1}",
+                "description": t_desc,
+                "key_concepts": [t_title] if t_title else [],
+                "prerequisites": [topics[-1]["title"]] if topics else [],
+            })
+        if not topics:
+            topics = [{
+                "title": payload.title or "Overview",
+                "description": payload.content.strip()[:240],
+                "key_concepts": [payload.subject or payload.title or "Core Concept"],
+                "prerequisites": [],
+            }]
+        modules = [{"title": payload.title or payload.subject or "Study Outline", "topics": topics}]
     return {"modules": modules}
 
 class TutorCheckRequest(BaseModel):
