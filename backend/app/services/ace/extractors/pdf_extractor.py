@@ -1,13 +1,56 @@
-"""PDF text extractor using PyMuPDF with OCR/Gemini Vision fallback."""
+"""PDF text extractor using PyMuPDF (when available) with pypdf + OCR/Gemini Vision fallback."""
 
+import io
 from typing import List
-import pymupdf
+
+from pypdf import PdfReader
 
 from backend.app.services.ace.schemas import ExtractedSegment
 from backend.app.services.ace.extractors.base import ExtractionError
 from backend.app.services.ace.extractors.ocr import extract_text_with_ocr
 
 MIN_TEXT_CHARS_PER_PAGE = 25
+
+
+def _extract_with_pypdf(file_bytes: bytes, filename: str) -> List[ExtractedSegment]:
+    try:
+        reader = PdfReader(io.BytesIO(file_bytes))
+    except Exception as exc:
+        raise ExtractionError(f"Invalid or corrupted PDF file '{filename}': {exc}") from exc
+
+    if len(reader.pages) == 0:
+        raise ExtractionError(f"PDF file '{filename}' has 0 pages.")
+
+    segments: List[ExtractedSegment] = []
+    for page_idx, page in enumerate(reader.pages):
+        page_num = page_idx + 1
+        text = (page.extract_text() or "").strip()
+        if text:
+            segments.append(
+                ExtractedSegment(
+                    source_filename=filename,
+                    source_type="pdf",
+                    page_number=page_num,
+                    section_label=f"Page {page_num}",
+                    extraction_method="pypdf",
+                    status="extracted",
+                    text=text,
+                )
+            )
+        else:
+            segments.append(
+                ExtractedSegment(
+                    source_filename=filename,
+                    source_type="pdf",
+                    page_number=page_num,
+                    section_label=f"Page {page_num}",
+                    extraction_method="none",
+                    status="empty",
+                    warning=f"Page {page_num} contains no extractable text.",
+                    text="",
+                )
+            )
+    return segments
 
 
 def extract_pdf(
@@ -18,6 +61,11 @@ def extract_pdf(
 ) -> List[ExtractedSegment]:
     if not file_bytes:
         raise ExtractionError("PDF file is empty.")
+
+    try:
+        import pymupdf
+    except ImportError:
+        return _extract_with_pypdf(file_bytes, filename)
 
     segments: List[ExtractedSegment] = []
     try:
