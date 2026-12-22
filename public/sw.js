@@ -1,5 +1,5 @@
-const CACHE_NAME = 'unipilot-shell-v1';
-const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/unipilot-logo.jpg'];
+const CACHE_NAME = 'unipilot-shell-v2';
+const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/unipilot-logo.jpg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
