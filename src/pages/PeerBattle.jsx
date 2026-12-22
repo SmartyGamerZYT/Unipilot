@@ -11,9 +11,26 @@ const QUESTION_SECONDS = 15;
 export default function PeerBattle() {
   const { user } = useApp();
 
-  const [docs] = useState(() => {
+  const [docs, setDocs] = useState(() => {
     try { return JSON.parse(workspaceStorage.getItem('unipilot_notes_docs') || '[]'); } catch { return []; }
   });
+
+  useEffect(() => {
+    api.aceGetStudioData().then((res) => {
+      const dbDocs = (res.topics || []).map((t) => ({
+        id: t.id,
+        title: `${t.title} (DB Saved Quiz)`,
+        subject: t.unit || 'General',
+        content: t.summary || '',
+      }));
+      if (dbDocs.length) {
+        setDocs((prev) => {
+          const ids = new Set(prev.map((d) => String(d.id)));
+          return [...dbDocs.filter((d) => !ids.has(String(d.id))), ...prev];
+        });
+      }
+    }).catch(() => {});
+  }, []);
 
   // Lobby form state
   const [selectedDocId, setSelectedDocId] = useState('');

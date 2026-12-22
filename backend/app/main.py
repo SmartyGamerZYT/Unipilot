@@ -23,6 +23,7 @@ from backend.app.routers import (
     portfolio,
     battle,
     ace,
+    live_vc,
 )
 
 @asynccontextmanager
@@ -75,6 +76,7 @@ app.include_router(subscriptions.router, prefix=settings.API_V1_STR)
 app.include_router(portfolio.router, prefix=settings.API_V1_STR)
 app.include_router(battle.router, prefix=settings.API_V1_STR)
 app.include_router(ace.router)
+app.include_router(live_vc.router)
 app.include_router(workspace_data_router)
 app.mount("/api/health-monitor", WSGIMiddleware(face_monitor_app), name="health-monitor")
 

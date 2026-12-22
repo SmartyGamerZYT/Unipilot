@@ -22,6 +22,7 @@ import ProfileSettings from './pages/ProfileSettings';
 import AdminPanel from './pages/AdminPanel';
 import PublicPortfolio from './pages/PublicPortfolio';
 import PeerBattle from './pages/PeerBattle';
+import LiveVC from './pages/LiveVC';
 import Analytics from './pages/Analytics';
 import LearningWorkspace from './pages/LearningWorkspace';
 import HealthMonitor from './pages/HealthMonitor';
@@ -81,6 +82,7 @@ function AppRoutes() {
         <Route path="/learn" element={<LearningWorkspace />} />
         <Route path="/health-monitor" element={<HealthMonitor />} />
         <Route path="/battle" element={<PeerBattle />} />
+        <Route path="/live-vc" element={<LiveVC />} />
         <Route path="/analytics" element={<Analytics />} />
         <Route path="/timetable" element={<Timetable />} />
         <Route path="/feed" element={<ActivityFeed />} />

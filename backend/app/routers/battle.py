@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.app.core.database import get_db
 from backend.app.core.dependencies import get_current_user
 from backend.app.models.battle import BattleRoom
+from backend.app.models.ace_models import AceQuizSessionQuestion, AceTopic, AceTopicSummary
 from backend.app.models.user import User
 from backend.app.services.ai_service import generate_quiz
 
@@ -127,20 +128,86 @@ async def create_battle_room(
     content = (payload.content or "").strip()
 
     questions: List[Dict] = []
-    try:
-        ai_qs = await asyncio.wait_for(
-            generate_quiz(
-                f"{topic} ({difficulty} difficulty)",
-                subject,
-                count=15,
-                content=content[:4000],
-            ),
-            timeout=10.0,
+
+    # 1. Pull pre-generated quiz questions already saved in the database first
+    topics_map = {
+        t.id: t.title
+        for t in (await db.execute(select(AceTopic).where(AceTopic.user_id == current_user.id))).scalars().all()
+    }
+    summaries = list(
+        (await db.execute(select(AceTopicSummary).where(AceTopicSummary.user_id == current_user.id))).scalars().all()
+    )
+    session_qs = list(
+        (await db.execute(select(AceQuizSessionQuestion).where(AceQuizSessionQuestion.user_id == current_user.id))).scalars().all()
+    )
+
+    topic_lower = topic.lower()
+    seen_q = set()
+    db_matched: List[Dict] = []
+    db_other: List[Dict] = []
+
+    def _add_db_q(q_text: str, opts: List[str], correct_ans: str, explanation: str, t_title: str):
+        if not q_text or not opts or q_text.lower() in seen_q:
+            return
+        seen_q.add(q_text.lower())
+        correct_idx = 0
+        for idx, o in enumerate(opts):
+            if str(o).strip().lower() == str(correct_ans or "").strip().lower():
+                correct_idx = idx
+                break
+        item = {
+            "id": len(db_matched) + len(db_other) + 1,
+            "question": q_text,
+            "options": [str(o) for o in opts[:4]],
+            "correct": correct_idx,
+            "explanation": explanation or f"From saved {t_title} quiz.",
+        }
+        if topic_lower in t_title.lower() or topic_lower in q_text.lower():
+            db_matched.append(item)
+        else:
+            db_other.append(item)
+
+    for s in summaries:
+        t_title = topics_map.get(s.topic_id, s.title or "")
+        for q in s.quiz_questions or []:
+            _add_db_q(
+                (q.get("question") or "").strip(),
+                q.get("options") or [],
+                q.get("correct_answer") or "",
+                q.get("explanation") or "",
+                t_title,
+            )
+
+    for sq in session_qs:
+        t_title = topics_map.get(sq.topic_id, "") if sq.topic_id else ""
+        _add_db_q(
+            (sq.question_text or "").strip(),
+            sq.options or [],
+            sq.correct_answer or "",
+            sq.explanation or "",
+            t_title,
         )
-        if isinstance(ai_qs, list) and ai_qs:
-            questions = ai_qs
-    except (asyncio.TimeoutError, Exception):
-        questions = []
+
+    questions = (db_matched + db_other)[:15]
+
+    # 2. Only call AI if DB had fewer than 15 questions
+    if len(questions) < 15:
+        try:
+            ai_qs = await asyncio.wait_for(
+                generate_quiz(
+                    f"{topic} ({difficulty} difficulty)",
+                    subject,
+                    count=15 - len(questions),
+                    content=content[:4000],
+                ),
+                timeout=10.0,
+            )
+            if isinstance(ai_qs, list) and ai_qs:
+                for q in ai_qs:
+                    q["id"] = len(questions) + 1
+                    questions.append(q)
+        except (asyncio.TimeoutError, Exception):
+            pass
 
     if len(questions) < 15:
         fallback = _fallback_15_questions(subject, topic, difficulty)
@@ -148,6 +215,8 @@ async def create_battle_room(
         for i, q in enumerate(fallback[:needed]):
             q["id"] = len(questions) + i + 1
             questions.append(q)
+    for idx, q in enumerate(questions[:15], 1):
+        q["id"] = idx
     questions = questions[:15]
 
     code = _gen_code()

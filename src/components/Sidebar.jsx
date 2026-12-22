@@ -14,7 +14,8 @@ import {
   HeartPulse,
   ShieldCheck,
   Swords,
-  BarChart3
+  BarChart3,
+  Video
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import UserAvatar from './UserAvatar';
@@ -68,6 +69,7 @@ export default function Sidebar() {
           <NavLinkItem key={item.to} item={item} />
         ))}
         <NavLinkItem item={{ to: '/battle', label: 'Peer Battle', icon: Swords, highlight: true }} />
+        <NavLinkItem item={{ to: '/live-vc', label: 'Live VC', icon: Video, highlight: true }} />
         <NavLinkItem item={{ to: '/analytics', label: 'Analytics & Ranks', icon: BarChart3 }} />
         {learningTabs.map(([tab, label, icon]) => (
           <NavLinkItem key={tab} item={{ to: `/learn?tab=${tab}`, tab, label, icon }} />

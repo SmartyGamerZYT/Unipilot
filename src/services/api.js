@@ -385,4 +385,31 @@ export const api = {
     request('/diagrams/practice/start', { method: 'POST', body: JSON.stringify(payload) }),
   aceEvaluateDiagram: (payload) =>
     request('/diagrams/evaluate', { method: 'POST', body: JSON.stringify(payload) }),
+
+  // --- Live VC & Credit Wallet ---
+  vcGetTopics: () => request('/vc/topics'),
+  vcListRequests: () => request('/vc/requests'),
+  vcCreateRequest: (payload) =>
+    request('/vc/requests', { method: 'POST', body: JSON.stringify(payload) }),
+  vcAcceptRequest: (requestId, payload) =>
+    request(`/vc/requests/${encodeURIComponent(requestId)}/accept`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  vcTipTeacher: (requestId, amount) =>
+    request(`/vc/requests/${encodeURIComponent(requestId)}/tip`, {
+      method: 'POST',
+      body: JSON.stringify({ amount }),
+    }),
+  vcGetWallet: () => request('/vc/wallet'),
+  vcPurchaseCredits: (amount, payoutMethod = 'UPI / Card') =>
+    request('/vc/wallet/purchase', {
+      method: 'POST',
+      body: JSON.stringify({ amount, payout_method: payoutMethod }),
+    }),
+  vcWithdrawCredits: (amount, payoutMethod = 'UPI') =>
+    request('/vc/wallet/withdraw', {
+      method: 'POST',
+      body: JSON.stringify({ amount, payout_method: payoutMethod }),
+    }),
 };

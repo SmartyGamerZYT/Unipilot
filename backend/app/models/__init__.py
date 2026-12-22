@@ -27,6 +27,11 @@ from backend.app.models.ace_models import (
     AceLearningRecommendation,
     AceTutorSession,
 )
+from backend.app.models.vc_models import (
+    VcCreditWallet,
+    VcCreditTransaction,
+    VcHelpRequest,
+)
 
 __all__ = [
     "User",
@@ -57,4 +62,7 @@ __all__ = [
     "AceTopicMastery",
     "AceLearningRecommendation",
     "AceTutorSession",
+    "VcCreditWallet",
+    "VcCreditTransaction",
+    "VcHelpRequest",
 ]
