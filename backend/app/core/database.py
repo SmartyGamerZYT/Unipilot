@@ -6,6 +6,7 @@ from backend.app.core.config import settings
 
 def get_async_database_config(url: str) -> tuple[str, dict]:
     """Adapt provider URLs to SQLAlchemy's asyncpg driver options."""
+    url = (url or "").strip().strip('"').strip("'")
     if url.startswith("postgres://"):
         url = "postgresql://" + url.removeprefix("postgres://")
 

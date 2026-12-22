@@ -1,0 +1,16 @@
+ACE-main.zip
+*.zip
+*.db
+*.sqlite
+*.sqlite3
+.env
+.env.*
+node_modules/
+dist/
+.venv/
+venv/
+__pycache__/
+*.pyc
+backend/uploads/
+sample_notes/
+.git/
